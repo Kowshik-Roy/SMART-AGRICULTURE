@@ -7,7 +7,13 @@ and farming.db without altering existing logic.
 """
 
 import sqlite3
+import sys
 from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+RICE_AI_DIR = BASE_DIR / "rice-disease-ai"
+if str(RICE_AI_DIR) not in sys.path:
+    sys.path.insert(0, str(RICE_AI_DIR))
 
 from feature_1_production_tracking import ProductionTracker
 from feature_2_farmer_profile import FarmerProfile
@@ -374,4 +380,66 @@ class FeaturesBackend:
                 "pump_status": "প্রস্তুত",
             },
             "reminders": rems.get("reminders", []),
+        }
+
+    # --- 11. AI Rice Plant Disease Detection (ONNX + SQLite) ---
+    _ai_predictor = None
+
+    def _get_ai_predictor(self):
+        if FeaturesBackend._ai_predictor is None:
+            from services.prediction import RiceDiseasePredictor
+            FeaturesBackend._ai_predictor = RiceDiseasePredictor()
+        return FeaturesBackend._ai_predictor
+
+    def detect_rice_disease(self, file_bytes, filename="leaf.jpg", content_type="", farmer_name="স্মার্ট কৃষক"):
+        from services.image_validation import validate_image_bytes
+        from services.prediction import MODEL_VERSION
+        from feature_11_disease_detection import init_disease_tables, save_detection
+
+        init_disease_tables()
+        is_valid, err_msg, bgr_img = validate_image_bytes(
+            file_bytes, filename=filename or "", content_type=content_type or ""
+        )
+        if not is_valid or bgr_img is None:
+            return {
+                "success": False,
+                "status": "invalid_image",
+                "error": err_msg or "অনুগ্রহ করে একটি সঠিক ছবি আপলোড করুন।",
+                "model_version": MODEL_VERSION,
+            }
+
+        predictor = self._get_ai_predictor()
+        result = predictor.predict(bgr_img)
+        if result.get("success"):
+            try:
+                save_detection(filename or "uploaded_leaf.jpg", result, farmer_name=farmer_name or "স্মার্ট কৃষক")
+            except Exception:
+                pass
+        return result
+
+    def get_disease_history(self):
+        from feature_11_disease_detection import init_disease_tables
+        init_disease_tables()
+        conn = sqlite3.connect(str(DB_PATH))
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT id, farmer_name, image_path, disease_name, disease_bn, confidence, status, created_at "
+            "FROM disease_detections ORDER BY id DESC LIMIT 12"
+        )
+        rows = cur.fetchall()
+        conn.close()
+        return {
+            "history": [
+                {
+                    "id": r[0],
+                    "farmer_name": r[1],
+                    "image_path": r[2],
+                    "disease_name": r[3],
+                    "disease_bn": r[4] or r[3],
+                    "confidence": round(float(r[5] or 0) * 100, 1),
+                    "status": r[6],
+                    "created_at": r[7],
+                }
+                for r in rows
+            ]
         }

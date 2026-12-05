@@ -6575,14 +6575,34 @@ async function openFeature(name) {
 
   if (name === 'রোগ-বালাই') {
     const d = await callBackend('get_disease_info', '/api/diseases');
+    let histRows = '';
+    try {
+      const hr = await fetch('/api/disease-history');
+      const hd = await hr.json();
+      histRows = (hd.history || []).slice(0, 5).map(h =>
+        `<tr><td>${h.disease_bn}</td><td>${h.confidence}%</td><td>${h.image_path}</td><td>${(h.created_at || '').split(' ')[0]}</td></tr>`
+      ).join('');
+    } catch (_) {}
     const rows = d.common_diseases.map(x => `<tr style="cursor:pointer;" onclick="if(triggerHealScan3D) triggerHealScan3D('${x.name}')"><td><b>${x.name}</b></td><td>${x.symptoms}</td><td>${x.cure}</td></tr>`).join('');
-    openModal('🐛 রোগ-বালাই ও প্রতিকার', `
+    openModal('🐛 রোগ-বালাই, প্রতিকার ও AI পাতা স্ক্যানার', `
+      <div style="background:rgba(16,185,129,0.1);border:1px dashed rgba(74,222,128,0.45);border-radius:14px;padding:12px 14px;margin-bottom:12px;">
+        <div style="font-weight:700;color:#fde047;margin-bottom:8px;">📸 AI দিয়ে ধানের পাতার রোগ শনাক্ত করুন (ONNX Deep Learning)</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <input id="diseaseImgInput" type="file" accept="image/*" class="feat-input" style="flex:1;min-width:210px;" onchange="previewDiseaseImg(this)" />
+          <button class="btn-3d" onclick="runAIDiseaseScan()">🔬 AI শনাক্ত করুন</button>
+        </div>
+        <div id="aiDiseasePreviewWrap" style="margin-top:8px;display:none;align-items:center;gap:12px;flex-wrap:wrap;">
+          <img id="aiDiseasePreviewImg" style="max-height:95px;border-radius:10px;border:1px solid rgba(74,222,128,0.4);" />
+          <div id="aiDiseaseResult" style="flex:1;min-width:220px;font-size:0.9rem;"></div>
+        </div>
+      </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-size:0.85rem;color:#86efac;">💡 যেকোনো রোগে ক্লিক করে স্ক্যান ও স্প্রে দেখুন</span>
+        <span style="font-size:0.85rem;color:#86efac;">💡 যেকোনো রোগে ক্লিক করে ৩ডি স্ক্যান ও স্প্রে দেখুন</span>
         <button class="btn-3d" style="padding:7px 14px;font-size:0.84rem;" onclick="if(triggerHealScan3D) triggerHealScan3D('পাতার দাগ রোগ')">🩺 স্ক্যান ও চিকিৎসা</button>
       </div>
       <canvas id="disease-3d-canvas" class="mini-3d-stage"></canvas>
       <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>রোগ</th><th>লক্ষণ</th><th>প্রতিকার</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${histRows ? `<div style="margin-top:12px;"><div style="font-weight:700;color:#93c5fd;margin-bottom:6px;">🕒 সাম্প্রতিক AI স্ক্যান রেকর্ড (SQLite)</div><div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>শনাক্তকৃত রোগ</th><th>আত্মবিশ্বাস</th><th>ছবি</th><th>তারিখ</th></tr></thead><tbody>${histRows}</tbody></table></div></div>` : ''}
     `);
     render3DDiseaseScanner('disease-3d-canvas');
     return;
@@ -6652,6 +6672,57 @@ async function openFeature(name) {
     render3DCropExplorer('guide-3d-canvas', 'rice', 'ripe');
     loadCropGuideView('rice');
     return;
+  }
+}
+
+function previewDiseaseImg(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const wrap = document.getElementById('aiDiseasePreviewWrap');
+  const img = document.getElementById('aiDiseasePreviewImg');
+  const resEl = document.getElementById('aiDiseaseResult');
+  if (wrap) wrap.style.display = 'flex';
+  if (img) img.src = URL.createObjectURL(file);
+  if (resEl) resEl.innerHTML = '<span style="color:#93c5fd;">ছবি নির্বাচন করা হয়েছে। এখন <b>"AI শনাক্ত করুন"</b> বাটনে ক্লিক করুন।</span>';
+}
+
+async function runAIDiseaseScan() {
+  const input = document.getElementById('diseaseImgInput');
+  const file = input && input.files && input.files[0];
+  if (!file) return alert('প্রথমে ধানের পাতার একটি ছবি নির্বাচন করুন।');
+  const wrap = document.getElementById('aiDiseasePreviewWrap');
+  const resEl = document.getElementById('aiDiseaseResult');
+  if (wrap) wrap.style.display = 'flex';
+  if (resEl) resEl.innerHTML = '<span style="color:#fde047;">⏳ AI মডেল ছবি বিশ্লেষণ করছে...</span>';
+
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    const farmerName = document.getElementById('top-farmer-name')?.textContent || 'স্মার্ট কৃষক';
+    fd.append('farmer_name', farmerName);
+    const resp = await fetch('/api/detect-disease', { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (!data.success) {
+      if (resEl) resEl.innerHTML = `<div style="color:#f87171;font-weight:700;">⚠️ ${data.error || 'শনাক্ত করা যায়নি'}</div>`;
+      return;
+    }
+    const confPct = ((data.confidence || 0) * 100).toFixed(1);
+    if (resEl) {
+      resEl.innerHTML = `
+        <div style="font-weight:700;color:#4ade80;font-size:1rem;">✅ ${data.disease_bn || data.disease}</div>
+        <div style="color:#cbd5e1;font-size:0.84rem;margin:3px 0;">ইংরেজি নাম: <b>${data.disease}</b> • নিশ্চয়তা: <b>${confPct}%</b></div>
+        ${data.warning ? `<div style="color:#fbbf24;font-size:0.82rem;">⚠️ ${data.warning}</div>` : ''}
+        <div style="color:#e2e8f0;margin-top:4px;"><b>পরামর্শ:</b> ${(data.advice && data.advice.bn) || ''}</div>
+      `;
+    }
+    if (typeof triggerHealScan3D === 'function') {
+      const ck = (data.class_key || data.disease || '').toLowerCase();
+      if (ck.includes('blast') || ck.includes('panicle')) triggerHealScan3D('শীষ পচা রোগ');
+      else if (ck.includes('tungro') || ck.includes('rot') || ck.includes('blight')) triggerHealScan3D('গাছের গোড়া পচা');
+      else triggerHealScan3D('পাতার দাগ রোগ');
+    }
+  } catch (err) {
+    if (resEl) resEl.innerHTML = `<div style="color:#f87171;">❌ সার্ভার সংযোগ ত্রুটি: ${err.message}</div>`;
   }
 }
 

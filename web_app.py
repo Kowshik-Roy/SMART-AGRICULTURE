@@ -217,6 +217,22 @@ def api_report():
     return api.generate_report(d.get("report_type", "farming"), d.get("params", {}))
 
 
+# --- 11. AI Rice Plant Disease Detection ---
+@app.post("/api/detect-disease")
+def api_detect_disease():
+    up = request.files.get("file")
+    if not up:
+        return {"success": False, "error": "কোনো ছবি পাওয়া যায়নি।"}
+    return api.detect_rice_disease(
+        up.file.read(), filename=up.filename or "leaf.jpg", content_type=up.content_type or ""
+    )
+
+
+@app.get("/api/disease-history")
+def api_disease_history():
+    return api.get_disease_history()
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("🌐 স্মার্ট কৃষি পরিকল্পনা - 3D Web App চালু হচ্ছে...")

@@ -250,6 +250,28 @@ def api_report():
     return jsonify(api.generate_report(d.get("report_type", "farming"), d.get("params", {})))
 
 
+# --- 11. AI Rice Plant Disease Detection ---
+@app.post("/api/detect-disease")
+def api_detect_disease():
+    up = request.files.get("file")
+    if not up:
+        return jsonify({"success": False, "error": "কোনো ছবি পাওয়া যায়নি।"}), 400
+    file_bytes = up.read()
+    farmer_name = request.form.get("farmer_name", "স্মার্ট কৃষক")
+    res = api.detect_rice_disease(
+        file_bytes, filename=up.filename or "leaf.jpg", content_type=up.content_type or "", farmer_name=farmer_name
+    )
+    status_code = 200 if res.get("success") or res.get("status") in ("non_plant_rejected", "invalid_image") else 503
+    if res.get("status") == "invalid_image":
+        status_code = 400
+    return jsonify(res), status_code
+
+
+@app.get("/api/disease-history")
+def api_disease_history():
+    return jsonify(api.get_disease_history())
+
+
 if __name__ == "__main__":
     print("=" * 68)
     print("🌾 স্মার্ট কৃষি পরিকল্পনা — Flask 3D Smart Agriculture Platform")

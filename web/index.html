@@ -35,6 +35,7 @@
         <a class="nav-item" onclick="showWeather()"><i class="fa-solid fa-cloud-sun-rain"></i> <span>আবহাওয়া তথ্য</span></a>
         <a class="nav-item" onclick="showMarketPrices()"><i class="fa-solid fa-scale-balanced"></i> <span>বাজার দর</span></a>
         <a class="nav-item" onclick="showProfitCalc()"><i class="fa-solid fa-chart-pie"></i> <span>ফসলের লাভ-ক্ষতি</span></a>
+        <a class="nav-item" onclick="openFeature('রোগ-বালাই')"><i class="fa-solid fa-microscope"></i> <span>AI রোগ শনাক্তকরণ</span></a>
         <a class="nav-item" onclick="navToSection('sec-analytics', this)"><i class="fa-solid fa-lightbulb"></i> <span>স্মার্ট পরামর্শ ও চার্ট</span></a>
         <a class="nav-item" onclick="openNotificationsModal()"><i class="fa-solid fa-bell"></i> <span>বিজ্ঞপ্তি ও অনুস্মারক</span></a>
         <a class="nav-item" onclick="openSettingsModal()"><i class="fa-solid fa-sliders"></i> <span>গ্রাফিক্স ও সেটিংস</span></a>
@@ -348,6 +349,12 @@
               <h3>রিপোর্ট এক্সপোর্ট</h3>
               <p>রিপোর্ট তৈরি করে নিরাপদে এক্সপোর্ট করুন</p>
               <span class="open-pill">▶ খুলুন</span>
+            </div>
+            <div class="card-3d" onclick="openFeature('রোগ-বালাই')">
+              <div class="card-icon">🔬</div>
+              <h3>AI রোগ শনাক্তকরণ</h3>
+              <p>ধানের পাতার ছবি দিয়ে ONNX AI রোগ ও চিকিৎসা জানুন</p>
+              <span class="open-pill">▶ স্ক্যান করুন</span>
             </div>
           </div>
         </section>
