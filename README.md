@@ -1,79 +1,58 @@
-# 🌾 স্মার্ট কৃষি পরিকল্পনা — Smart Farming Bangladesh (3D Web Platform)
+# 🌾 স্মার্ট কৃষি পরিকল্পনা (Smart Farming Bangladesh)
 
-আধুনিক বাংলাদেশি কৃষির জন্য **Flask + SQLite + Three.js + GSAP + Chart.js** ভিত্তিক ইন্টারেক্টিভ ৩ডি স্মার্ট কৃষি প্ল্যাটফর্ম। এই প্রজেক্টে বিদ্যমান সকল Python ফিচার (`feature_1` থেকে `feature_10`), `farming.db` SQLite ডেটাবেস, ও ৩ডি ওয়েব ড্যাশবোর্ড অক্ষুণ্ণ রেখে আধুনিক ৩ডি কৃষি পরিবেশ যুক্ত করা হয়েছে।
-
----
-
-## 📁 আপডেটেড প্রজেক্ট আর্কিটেকচার
-
-```text
-smart-farming/
-├── app.py                        # Flask প্রধান ওয়েব সার্ভার ও REST API (Port 8080)
-├── web_app.py                    # বিকল্প Bottle সার্ভার (সম্পূর্ণ সিঙ্কড)
-├── main_webview.py               # ডেস্কটপ PyWebView অ্যাপ ও CropAssistantAPI
-├── features_api.py               # ১০টি মডিউল ও SQLite (crops, reminders) সমন্বিত API
-├── database.py                   # SQLite farming.db ইনিশিয়ালাইজার
-├── farming.db                    # ৬৪+ ফসল পরামর্শ ও রিমাইন্ডার ডেটাবেস
-├── requirements.txt              # প্রয়োজনীয় Python প্যাকেজ
-├── feature_1..10_*.py            # ১০টি মূল কৃষি মডিউল
-├── *.json                        # ফসল, প্রোফাইল, উৎপাদন, যন্ত্রপাতি ও বীজ ডেটা
-└── web/
-    ├── index.html                # ডার্ক ফরেস্ট-গ্রিন SaaS ড্যাশবোর্ড UI
-    ├── styles.css                # গ্লাসমরফিজম, সাইডবার ও মোবাইল রেসপন্সিভ স্টাইল
-    ├── script.js                 # ১০টি ফিচার ও ৭+ মোডাল ৩ডি ডায়োরামা (ধান, গম, ভুট্টা, আলু, সবজি)
-    └── js/
-        ├── perf.js               # Intel HD 620 পারফরম্যান্স ম্যানেজার (Low/Medium/High + 2D Fallback)
-        ├── hero3d.js             # ইন্টারেক্টিভ ৩ডি হিরো খামার (ড্রোন, ট্রাক্টর, গ্রিনহাউস, সেচ, আবহাওয়া)
-        └── dashboard.js          # ৮টি KPI কার্ড, Chart.js চার্ট, বিজ্ঞপ্তি ও সেটিংস
-```
+An AI-powered, interactive **Smart Agriculture Platform** tailored for Bangladeshi farmers—combining localized crop planning, multi-engine plant disease detection, real-time division weather & spray advisories, voice-enabled farmer community chat, and financial/yield analytics.
 
 ---
 
-## ⚙️ ইনস্টলেশন ও চালানোর ধাপ (Step-by-Step)
+## ✨ Key Features
 
-### ১. প্রজেক্ট ফোল্ডারে প্রবেশ করুন
-```powershell
-cd d:\Farming\smart-farming
-```
+1. **🌱 উৎপাদন ট্র্যাকিং (Production Tracking & Year-over-Year Analytics)**
+   - Tracks harvests in Bangladeshi units (**শতক, বিঘা, একর, কেজি, মণ**).
+   - Interactive **Year-over-Year Comparison Chart** showing yield improvement/decline (%) and **AI কৃষিবিদ** yield optimization insights.
+2. **👨‍🌾 কৃষক প্রোফাইল ও কমিউনিটি চ্যাট (Farmer Network — Voice & Text)**
+   - SQLite-persisted community chat where farmers can send text, **Bangla voice-to-text**, and **recorded audio voice messages** to solve field problems together or request instant **AI কৃষিবিদ** guidance.
+3. **🗺️ জমির ম্যাপিং ও AI প্ল্যানার (Multi-Plot Land Mapping)**
+   - Manages multiple plots with soil type, elevation (`উঁচু/মাঝারি/নিচু`), and irrigation source, paired with **Voice + Text AI seasonal crop planning**.
+4. **🧪 সার ও বালাইনাশক ক্যালকুলেটর (Smart Fertilizer & Pesticide Calculator)**
+   - Exact unit conversions (`শতক / কাঠা / বিঘা / একর / হেক্টর`), soil-adjusted NPK quantities, government-subsidized cost breakdown (৳), 3-stage application schedule, and AI pesticide/fungicide dosage prescriptions.
+5. **🚜 এলাকাভিত্তিক যন্ত্রপাতি ভাড়া (Area Machinery Providers & Booking)**
+   - Compares local agricultural machinery providers by division/district with daily, per-bigha, and weekly discounted rates.
+6. **🌾 বীজ ডিরেক্টরি ও নতুন জাত (Seed Directory & Profitability Ranking)**
+   - Lists BADC/authorized seed dealers and high-yielding Bangladeshi varieties (BRRI Dhan-102, Bangabandhu Dhan-100, BINA Dhan-17, BARI Hybrid Maize-16, BARI Alu-90, etc.) with AI profit recommendations.
+7. **🔬 মাল্টি-ইঞ্জিন AI রোগ শনাক্তকরণ (Multi-Engine Plant Disease Scanner)**
+   - Combines **Local ONNX Deep Learning** + **Pl@ntNet Species Identification** + **Roboflow Object Detection** + **AI কৃষিবিদ Vision** for accurate multi-crop leaf diagnosis and Bengali treatment advice.
+8. **📊 লাভ-ক্ষতি, ROI ও ব্রেক-ইভেন বিশ্লেষক + 💳 ৪%/৮% কৃষি ঋণ EMI চেকার + 🔄 ফসল রোটেশন + 📐 জমি-মণ কনভার্টার + 🗓️ ফসল পঞ্জিকা ও ভয়েস**
 
-### ২. প্রয়োজনীয় প্যাকেজ ইনস্টল করুন (ভার্চুয়াল এনভায়রনমেন্ট বা গ্লোবাল Python দিয়ে)
-```powershell
-python -m pip install -r requirements.txt
-```
+---
 
-### ৩. SQLite ডেটাবেস যাচাই করুন (প্রয়োজনে)
-```powershell
-python database.py
-```
+## 🤖 AI Tools & External APIs Disclosure
 
-### ৪. Flask ৩ডি ওয়েব সার্ভার চালু করুন
-```powershell
+In accordance with open-source and competition transparency guidelines, this project uses the following AI models, libraries, and APIs:
+
+| Component | Purpose | Provider / Technology |
+| :--- | :--- | :--- |
+| **Local Disease Classifier** | Offline rice leaf disease detection & plant guard | **ONNX Runtime** (`model.onnx`, `plant_guard_model.onnx`) |
+| **Crop & Species Identification** | Botanical plant/crop identification from leaf photos | **Pl@ntNet API v2** (`PLANTNET_API_KEY`) |
+| **Object / Multi-Crop Detection** | Workspace-linked crop disease detection | **Roboflow API** (`ROBOFLOW_API_KEY`) |
+| **AI কৃষিবিদ (Advisor & Vision)** | Bengali agricultural Q&A, yield/land analysis & leaf second-opinion | **Google Gemini API** (`google-genai`, `gemini-3.5-flash-lite`) |
+| **Live Weather & Spray Alerts** | Division-level live temperature, rain probability & spray/irrigation advice | **Open-Meteo API** |
+| **3D Visuals & Analytics** | Interactive 3D farm/plot visualizers & comparison charts | **Three.js**, **Chart.js**, **GSAP** |
+| **Backend & Storage** | REST API, streaming endpoints & persistent local storage | **Python Flask**, **SQLite (`farming.db`)** |
+
+---
+
+## 🚀 Quick Start (Local)
+
+```bash
+pip install -r requirements.txt
+# Configure .env with GEMINI_API_KEY, PLANTNET_API_KEY, ROBOFLOW_API_KEY
 python app.py
 ```
-এরপর আপনার ব্রাউজারে (Chrome / Edge) খুলুন:
-👉 **http://127.0.0.1:8080**
 
-*(বিকল্পভাবে ডেস্কটপ অ্যাপ মোডে চালাতে `python main_webview.py` ব্যবহার করতে পারেন।)*
+Open **`http://127.0.0.1:8080`** in your browser.
 
 ---
 
-## 🚀 মূল বৈশিষ্ট্যসমূহ
+## 📄 License
 
-1. **ইন্টারেক্টিভ ৩ডি কৃষি প্যানোরামা (Hero Farm):**
-   - `InstancedMesh` ভিত্তিক ধান (প্লাবিত জমি), গম ও ভুট্টার ক্ষেত
-   - গ্রিনহাউস, খামারবাড়ি, স্মার্ট ট্যাবলেট হাতে কৃষক, উড়ন্ত স্প্রে ড্রোন, চলমান ট্রাক্টর ও সৌর সেচ পাম্প
-   - যেকোনো ৩ডি বস্তুতে ক্লিক করে তাৎক্ষণিক তথ্য ও মডিউলে যাওয়ার সুবিধা
-   - **৪টি সময় মোড:** সকাল (`Morning`), দুপুর (`Afternoon`), সন্ধ্যা (`Evening`), রাত (`Night`)
-   - **৪টি আবহাওয়া মোড:** রোদ (`Sunny`), মেঘলা (`Cloudy`), বৃষ্টি (`Rainy`), ঝোড়ো হাওয়া (`Windy`)
-   - **GSAP গাইডেড ৩ডি ট্যুর (`🎬 ডেমো দেখুন`)** ও **ড্রোন ফলো ক্যামেরা (`🛸 ড্রোন ভিউ`)**
-
-2. **বাস্তবসম্মত ৩ডি ফসল এক্সপ্লোরার (ধান, গম, ভুট্টা, আলু, সবজি):**
-   - অনুসন্ধান (`🔍 খুঁজুন`), ফসলের পরামর্শ (`✨ ফসলের পরামর্শ দেখুন`) এবং `+ অন্যান্য ফসল ও ৩ডি চাষ` মডিউলে **চারা → বাড়ন্ত → পাকা** ধাপের ৩ডি অ্যানিমেশন।
-
-3. **৮টি রিয়েল-টাইম ড্যাশবোর্ড কার্ড ও Chart.js বিশ্লেষণ:**
-   - মোট কৃষি জমি, ফসলের স্বাস্থ্য, আবহাওয়া, বাজার দর, উৎপাদন, সার, সেচ ও লাভ-ক্ষতি সরাসরি Python API ও SQLite থেকে লোড হয়।
-
-4. **Intel HD Graphics 620 / 8GB RAM অপ্টিমাইজেশন:**
-   - **Low / Medium / High** গ্রাফিক্স সেটিংস (`⚙️ সেটিংস` থেকে পরিবর্তনযোগ্য)
-   - মোডাল ৩ডি সিন খুললে বা ব্রাউজার ট্যাব পরিবর্তন করলে ব্যাকগ্রাউন্ড ৩ডি রেন্ডারিং স্বয়ংক্রিয়ভাবে বিরতি নেয়
-   - `prefers-reduced-motion` এবং WebGL অনুপস্থিত থাকলে ২ডি ফলব্যাক সমর্থন।
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
