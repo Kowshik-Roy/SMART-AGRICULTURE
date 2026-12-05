@@ -1,10 +1,10 @@
 # 🌾 স্মার্ট কৃষি পরিকল্পনা (Smart Farming Bangladesh)
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-2ea44f?style=for-the-badge&logo=github)](https://kowshik-roy.github.io/smart-farming/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-2ea44f?style=for-the-badge&logo=github)](https://kowshik-roy.github.io/SMART-AGRICULTURE/)
 
 An AI-powered, interactive **Smart Agriculture Platform** tailored for Bangladeshi farmers—combining localized crop planning, multi-engine plant disease detection, real-time division weather & spray advisories, voice-enabled farmer community chat, and financial/yield analytics.
 
-> 🌐 **Live Preview:** [https://kowshik-roy.github.io/smart-farming/](https://kowshik-roy.github.io/smart-farming/) *(Static frontend preview via GitHub Pages; run locally with Python Flask for full AI & database features.)*
+> 🌐 **Live Preview:** [https://kowshik-roy.github.io/SMART-AGRICULTURE/](https://kowshik-roy.github.io/SMART-AGRICULTURE/) *(Static frontend preview via GitHub Pages; run locally with Python Flask for full AI & database features.)*
 
 ---
 
