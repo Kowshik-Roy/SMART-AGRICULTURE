@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>স্মার্ট কৃষি পরিকল্পনা — Immersive 3D Smart Farming Bangladesh</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="app-sidebar" id="app-sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-badge">🌾</div>
+        <div>
+          <div class="brand-title">স্মার্ট কৃষি</div>
+          <div class="brand-sub">বাংলাদেশ ৩ডি প্ল্যাটফর্ম</div>
+        </div>
+        <button class="sidebar-close-btn" onclick="toggleSidebar()" aria-label="Close Menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a class="nav-item active" onclick="navToSection('sec-hero', this)"><i class="fa-solid fa-house"></i> <span>হোম প্যানোরামা</span></a>
+        <a class="nav-item" onclick="navToSection('sec-planning', this)"><i class="fa-solid fa-seedling"></i> <span>ফসল পরিকল্পনা</span></a>
+        <a class="nav-item" onclick="showWeather()"><i class="fa-solid fa-cloud-sun-rain"></i> <span>আবহাওয়া তথ্য</span></a>
+        <a class="nav-item" onclick="showMarketPrices()"><i class="fa-solid fa-scale-balanced"></i> <span>বাজার দর</span></a>
+        <a class="nav-item" onclick="showProfitCalc()"><i class="fa-solid fa-chart-pie"></i> <span>ফসলের লাভ-ক্ষতি</span></a>
+        <a class="nav-item" onclick="navToSection('sec-analytics', this)"><i class="fa-solid fa-lightbulb"></i> <span>স্মার্ট পরামর্শ ও চার্ট</span></a>
+        <a class="nav-item" onclick="openNotificationsModal()"><i class="fa-solid fa-bell"></i> <span>বিজ্ঞপ্তি ও অনুস্মারক</span></a>
+        <a class="nav-item" onclick="openSettingsModal()"><i class="fa-solid fa-sliders"></i> <span>গ্রাফিক্স ও সেটিংস</span></a>
+        <a class="nav-item" onclick="openHelpModal()"><i class="fa-solid fa-circle-question"></i> <span>সহায়তা</span></a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="hw-badge">
+          <i class="fa-solid fa-microchip"></i>
+          <div>
+            <div style="font-weight:600;color:#86efac;">ল্যাপটপ ৩ডি অপ্টিমাইজড</div>
+            <div style="font-size:0.74rem;color:#94a3b8;">গুণমান: <span id="top-gfx-pill">MEDIUM</span></div>
+          </div>
+        </div>
+        <button class="btn-3d red" style="width:100%;padding:9px;font-size:0.84rem;" onclick="clearAll()">🧹 সব ফিল্টার ক্লিয়ার</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-workspace">
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="welcome-wrap">
+            <span id="top-welcome-label" class="welcome-muted">স্বাগতম,</span>
+            <strong id="top-farmer-name" class="welcome-name">স্মার্ট কৃষক</strong>
+            <span class="loc-chip"><i class="fa-solid fa-location-dot"></i> <span id="top-farmer-loc">বাংলাদেশ</span></span>
+          </div>
+        </div>
+
+        <div class="topbar-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="topQuickSearch" placeholder="ফসল খুঁজুন (ধান, গম, ভুট্টা, আলু...)" onkeydown="if(event.key==='Enter'){document.getElementById('cropSearchInput').value=this.value;searchCrop();}" />
+        </div>
+
+        <div class="topbar-actions">
+          <button class="icon-pill" onclick="openNotificationsModal()" title="বিজ্ঞপ্তি ও অনুস্মারক">
+            <i class="fa-solid fa-bell"></i>
+            <span class="notif-badge" id="notif-badge-count" style="display:none;">0</span>
+          </button>
+          <button class="icon-pill" id="lang-toggle-btn" onclick="setDashboardLang(SmartFarmPerf.getLang()==='bn'?'en':'bn')" title="ভাষা বদলান">
+            🌐 বাংলা
+          </button>
+          <button class="icon-pill" onclick="openSettingsModal()" title="গ্রাফিক্স সেটিংস">
+            <i class="fa-solid fa-gear"></i>
+          </button>
+          <button class="profile-pill" onclick="openFeature('কৃষক প্রোফাইল')">
+            <i class="fa-solid fa-user-check"></i> প্রোফাইল
+          </button>
+        </div>
+      </header>
+
+      <main class="content-scroll">
+        <!-- Interactive 3D Smart Agricultural Hero Panorama -->
+        <section class="hero-3d-section" id="sec-hero">
+          <canvas id="hero-3d-canvas"></canvas>
+          <div class="hero-vignette" aria-hidden="true"></div>
+
+          <!-- WebGL Unavailable 2D Fallback -->
+          <div id="hero-2d-fallback" class="hero-2d-fallback" style="display:none;">
+            <div>
+              <h2>🌾 স্মার্ট কৃষি পরিকল্পনা (২ডি মোড)</h2>
+              <p>আপনার ব্রাউজারে WebGL নিষ্ক্রিয় থাকায় নিরাপদ ২ডি কৃষি ভিউ চালু হয়েছে। সব ব্যাকএন্ড ও বিশ্লেষণ ফিচার সচল রয়েছে।</p>
+            </div>
+          </div>
+
+          <!-- Top-Left Hero Branding & CTA Overlay -->
+          <div class="hero-overlay-card">
+            <div class="hero-tag">🇧🇩 ডিজিটাল এগ্রো-টেক প্ল্যাটফর্ম • লাইভ ৩ডি খামার</div>
+            <h1 id="hero-main-heading">স্মার্ট কৃষি পরিকল্পনা</h1>
+            <p id="hero-main-subtitle">প্রযুক্তির সহায়তায় আধুনিক কৃষি, সমৃদ্ধ বাংলাদেশ</p>
+            <div class="hero-cta-row">
+              <button class="btn-3d" id="hero-start-btn" onclick="navToSection('sec-planning')">🚀 শুরু করুন</button>
+              <button class="btn-3d orange" id="hero-demo-btn" onclick="if(window.HeroFarm3D) HeroFarm3D.playGuidedTour()">🎬 ডেমো দেখুন</button>
+            </div>
+          </div>
+
+          <!-- Bottom Interactive Scene Controls (Time, Weather, Camera Angles) -->
+          <div class="hero-controls-bar">
+            <div class="ctrl-group">
+              <span class="ctrl-label">সময়:</span>
+              <button class="ctrl-pill time-pill active" onclick="handleHeroTimeClick('morning', this)">🌅 সকাল</button>
+              <button class="ctrl-pill time-pill" onclick="handleHeroTimeClick('afternoon', this)">☀️ দুপুর</button>
+              <button class="ctrl-pill time-pill" onclick="handleHeroTimeClick('evening', this)">🌇 সন্ধ্যা</button>
+              <button class="ctrl-pill time-pill" onclick="handleHeroTimeClick('night', this)">🌙 রাত</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label">আবহাওয়া:</span>
+              <button class="ctrl-pill weather-pill active" onclick="handleHeroWeatherClick('sunny', this)">☀️ রোদ</button>
+              <button class="ctrl-pill weather-pill" onclick="handleHeroWeatherClick('cloudy', this)">⛅ মেঘলা</button>
+              <button class="ctrl-pill weather-pill" onclick="handleHeroWeatherClick('rainy', this)">🌧️ বৃষ্টি</button>
+              <button class="ctrl-pill weather-pill" onclick="handleHeroWeatherClick('windy', this)">💨 ঝোড়ো হাওয়া</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label">ক্যামেরা:</span>
+              <button class="ctrl-pill" onclick="if(window.HeroFarm3D) HeroFarm3D.setCameraView('overview')">🗺️ প্যানোরামা</button>
+              <button class="ctrl-pill" onclick="if(window.HeroFarm3D) HeroFarm3D.setCameraView('drone')">🛸 ড্রোন ভিউ</button>
+              <button class="ctrl-pill" onclick="if(window.HeroFarm3D) HeroFarm3D.setCameraView('field')">🌾 ফসল</button>
+              <button class="ctrl-pill" onclick="if(window.HeroFarm3D) HeroFarm3D.setCameraView('greenhouse')">🏡 গ্রিনহাউস</button>
+            </div>
+          </div>
+
+          <!-- Clickable 3D Object Info Toast -->
+          <div id="hero-object-toast" class="hero-object-toast">
+            <button class="toast-close" onclick="closeHeroToast()">✕</button>
+            <h4 id="toast-title">🌾 ফসল ক্ষেত</h4>
+            <p id="toast-sub">বিস্তারিত তথ্য লোড হচ্ছে...</p>
+            <button id="toast-action-btn" class="btn-3d" style="padding:6px 14px;font-size:0.82rem;">বিস্তারিত দেখুন</button>
+          </div>
+        </section>
+
+        <!-- 8 Live Dashboard Information Cards -->
+        <section class="kpi-grid" id="sec-kpi">
+          <div class="kpi-card accent-emerald" onclick="openFeature('জমির ম্যাপিং')">
+            <div class="kpi-head"><span>মোট কৃষি জমি</span><span class="kpi-ico-wrap emerald"><i class="fa-solid fa-map-location-dot"></i></span></div>
+            <div class="kpi-val" id="card-land-val">-- শতক</div>
+            <div class="kpi-sub" id="card-land-sub">ডেটা লোড হচ্ছে...</div>
+          </div>
+          <div class="kpi-card accent-green" onclick="openFeature('রোগ-বালাই')">
+            <div class="kpi-head"><span>ফসলের স্বাস্থ্য</span><span class="kpi-ico-wrap green"><i class="fa-solid fa-heart-pulse"></i></span></div>
+            <div class="kpi-val" id="card-health-val">৯২%</div>
+            <div class="kpi-sub" id="card-health-sub">ডেটাবেস মনিটরিং সক্রিয়</div>
+          </div>
+          <div class="kpi-card accent-cyan" onclick="showWeather()">
+            <div class="kpi-head"><span>বর্তমান আবহাওয়া</span><span class="kpi-ico-wrap cyan"><i class="fa-solid fa-cloud-sun"></i></span></div>
+            <div class="kpi-val" id="card-weather-val">২৮°C</div>
+            <div class="kpi-sub" id="card-weather-sub">আংশিক মেঘলা</div>
+          </div>
+          <div class="kpi-card accent-gold" onclick="showMarketPrices()">
+            <div class="kpi-head"><span>আজকের বাজার দর</span><span class="kpi-ico-wrap gold"><i class="fa-solid fa-coins"></i></span></div>
+            <div class="kpi-val" id="card-market-val" style="font-size:1.15rem;">১৮০০-২০০০ ৳/মণ</div>
+            <div class="kpi-sub" id="card-market-sub">ধান, গম, ভুট্টা ও সবজি</div>
+          </div>
+          <div class="kpi-card accent-emerald" onclick="openFeature('উৎপাদন ট্র্যাকিং')">
+            <div class="kpi-head"><span>মোট ফসল উৎপাদন</span><span class="kpi-ico-wrap emerald"><i class="fa-solid fa-wheat-awn"></i></span></div>
+            <div class="kpi-val" id="card-prod-val">-- কেজি</div>
+            <div class="kpi-sub" id="card-prod-sub">উৎপাদন রেকর্ড</div>
+          </div>
+          <div class="kpi-card accent-cyan" onclick="openFeature('সার ক্যালকুলেটর')">
+            <div class="kpi-head"><span>সার ক্যালকুলেটর</span><span class="kpi-ico-wrap cyan"><i class="fa-solid fa-flask"></i></span></div>
+            <div class="kpi-val">NPK</div>
+            <div class="kpi-sub">ইউরিয়া, টিএসপি ও এমওপি হিসাব</div>
+          </div>
+          <div class="kpi-card accent-cyan">
+            <div class="kpi-head"><span>সেচ ব্যবস্থাপনা</span><span class="kpi-ico-wrap cyan"><i class="fa-solid fa-droplet"></i></span></div>
+            <div class="kpi-val" id="card-irrig-moisture" style="font-size:1.15rem;">আর্দ্রতা: ৬৪%</div>
+            <div class="kpi-sub" id="card-irrigation-status">🟢 পাম্প চালু</div>
+            <button id="card-irrigation-toggle" class="ctrl-pill active" style="margin-top:8px;width:100%;" onclick="event.stopPropagation(); if(window.HeroFarm3D) HeroFarm3D.toggleIrrigation()">⏸️ সেচ বন্ধ করুন</button>
+          </div>
+          <div class="kpi-card accent-gold" onclick="showProfitCalc()">
+            <div class="kpi-head"><span>লাভ-ক্ষতি বিশ্লেষণ</span><span class="kpi-ico-wrap gold"><i class="fa-solid fa-sack-dollar"></i></span></div>
+            <div class="kpi-val">+৪৮%</div>
+            <div class="kpi-sub">আয় ও ব্যয় ক্যালকুলেটর খুলুন</div>
+          </div>
+        </section>
+
+        <!-- Crop Planning & Smart Crop Search (Original Functional Engine Preserved) -->
+        <section class="glass-panel" id="sec-planning">
+          <div class="section-header"><i class="fa-solid fa-location-crosshairs"></i> ফসল পরিকল্পনা ও পরিবেশ নির্বাচন (SQLite স্মার্ট ইঞ্জিন)</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="division">বিভাগ:</label>
+              <select id="division">
+                <option value="">নির্বাচন করুন</option>
+                <option value="ঢাকা">ঢাকা</option>
+                <option value="চট্টগ্রাম">চট্টগ্রাম</option>
+                <option value="রাজশাহী">রাজশাহী</option>
+                <option value="খুলনা">খুলনা</option>
+                <option value="সিলেট">সিলেট</option>
+                <option value="রংপুর">রংপুর</option>
+                <option value="বরিশাল">বরিশাল</option>
+                <option value="ময়মনসিংহ">ময়মনসিংহ</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="district">জেলা:</label>
+              <select id="district">
+                <option value="">নির্বাচন করুন</option>
+                <option value="ঢাকা">ঢাকা</option>
+                <option value="গাজীপুর">গাজীপুর</option>
+                <option value="নারায়ণগঞ্জ">নারায়ণগঞ্জ</option>
+                <option value="বগুড়া">বগুড়া</option>
+                <option value="কুমিল্লা">কুমিল্লা</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="soil">মাটির ধরন:</label>
+              <select id="soil">
+                <option value="">নির্বাচন করুন</option>
+                <option value="দোআঁশ">দোআঁশ মাটি</option>
+                <option value="বেলে দোআঁশ">বেলে দোআঁশ</option>
+                <option value="এঁটেল">এঁটেল মাটি</option>
+                <option value="পলি">পলি মাটি</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="season">মৌসুম:</label>
+              <select id="season">
+                <option value="">নির্বাচন করুন</option>
+                <option value="খরিপ-১">খরিপ-১ (গ্রীষ্ম)</option>
+                <option value="খরিপ-২">খরিপ-২ (বর্ষা)</option>
+                <option value="রবি">রবি (শীত)</option>
+              </select>
+            </div>
+          </div>
+          <div class="search-bar" style="margin-top:16px;">
+            <input type="text" id="cropSearchInput" placeholder="ফসলের নাম লিখুন (যেমন: ধান, গম, ভুট্টা, আলু, টমেটো, বেগুন, মরিচ, বাঁধাকপি)..." />
+            <button class="btn-3d" onclick="searchCrop()">🔍 খুঁজুন</button>
+            <button class="btn-3d orange" onclick="openFeature('অন্যান্য ফসলের তথ্য')">+ অন্যান্য ফসল ও ৩ডি চাষ</button>
+            <button class="btn-3d" style="background:linear-gradient(135deg,#059669,#047857);" onclick="getCropSuggestions()">✨ ফসলের পরামর্শ দেখুন</button>
+          </div>
+        </section>
+
+        <!-- Data Visualization Analytics Charts (Chart.js backed by real Python APIs) -->
+        <section class="glass-panel" id="sec-analytics">
+          <div class="section-header"><i class="fa-solid fa-chart-column"></i> কৃষি পরিসংখ্যান ও বাজার বিশ্লেষণ</div>
+          <div class="charts-grid">
+            <div class="chart-card">
+              <h3>💰 বাজার দর তুলনা (বাংলাদেশ)</h3>
+              <div class="chart-wrap"><canvas id="chart-market"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <h3>🌱 ফসল উৎপাদন প্রবাহ (কেজি)</h3>
+              <div class="chart-wrap"><canvas id="chart-production"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <h3>📊 আনুমানিক আয় ও ব্যয় অনুপাত</h3>
+              <div class="chart-wrap"><canvas id="chart-profit"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Actions -->
+        <section class="glass-panel">
+          <div class="section-header"><i class="fa-solid fa-bolt"></i> দ্রুত অ্যাকশন ও ৩ডি সিমুলেশন</div>
+          <div class="quick-actions-grid">
+            <button class="action-btn" style="background: linear-gradient(135deg,#0284c7,#0369a1);" onclick="showWeather()">🌤️ আবহাওয়া</button>
+            <button class="action-btn" style="background: linear-gradient(135deg,#ea580c,#c2410c);" onclick="showMarketPrices()">💰 বাজার দর</button>
+            <button class="action-btn" style="background: linear-gradient(135deg,#16a34a,#15803d);" onclick="showOffices()">🏢 কৃষি অফিস</button>
+            <button class="action-btn" style="background: linear-gradient(135deg,#9333ea,#7e22ce);" onclick="showProfitCalc()">📊 লাভ গণনা</button>
+            <button class="action-btn" style="background: linear-gradient(135deg,#475569,#334155);" onclick="openFeature('কৃষক ফোরাম')">👥 কৃষক ফোরাম</button>
+            <button class="action-btn" style="background: linear-gradient(135deg,#78350f,#57260a);" onclick="openFeature('সরকারি সুবিধা')">🏛️ সরকারি সুবিধা</button>
+            <button class="action-btn" style="background: linear-gradient(135deg,#dc2626,#b91c1c);" onclick="openFeature('রোগ-বালাই')">🐛 রোগ-বালাই</button>
+            <button class="action-btn" style="background: linear-gradient(135deg,#2563eb,#1d4ed8);" onclick="openFeature('রিপোর্ট')">📄 রিপোর্ট</button>
+          </div>
+        </section>
+
+        <!-- 10 Modular Farming Features -->
+        <section class="glass-panel" id="sec-modules">
+          <div class="section-header"><i class="fa-solid fa-layer-group"></i> স্মার্ট কৃষি মডিউলসমূহ (১০টি পূর্ণাঙ্গ সেবা)</div>
+          <div class="features-grid" id="featuresGrid">
+            <div class="card-3d" onclick="openFeature('উৎপাদন ট্র্যাকিং')">
+              <div class="card-icon">🌱</div>
+              <h3>উৎপাদন ট্র্যাকিং</h3>
+              <p>ফসলের উৎপাদন, জমি এবং ফলন ট্র্যাক করুন</p>
+              <span class="open-pill">▶ খুলুন</span>
+            </div>
+            <div class="card-3d" onclick="openFeature('কৃষক প্রোফাইল')">
+              <div class="card-icon">👨‍🌾</div>
+              <h3>কৃষক প্রোফাইল</h3>
+              <p>কৃষকের তথ্য ও জমির বিবরণ সেভ করুন</p>
+              <span class="open-pill">▶ খুলুন</span>
+            </div>
+            <div class="card-3d" onclick="openFeature('জমির ম্যাপিং')">
+              <div class="card-icon">🗺️</div>
+              <h3>জমির ম্যাপিং</h3>
+              <p>জমির সীমানা ও অবস্থান সংরক্ষণ করুন</p>
+              <span class="open-pill">▶ খুলুন</span>
+            </div>
+            <div class="card-3d" onclick="openFeature('সার ক্যালকুলেটর')">
+              <div class="card-icon">🧪</div>
+              <h3>সার ক্যালকুলেটর</h3>
+              <p>ফসল অনুযায়ী সঠিক সার পরিমাণ দেখুন</p>
+              <span class="open-pill">▶ খুলুন</span>
+            </div>
+            <div class="card-3d" onclick="openFeature('যন্ত্রপাতি ভাড়া')">
+              <div class="card-icon">🚜</div>
+              <h3>যন্ত্রপাতি ভাড়া</h3>
+              <p>ট্রাক্টর ও সরঞ্জাম দ্রুত ভাড়া নিন</p>
+              <span class="open-pill">▶ খুলুন</span>
+            </div>
+            <div class="card-3d" onclick="openFeature('বীজ ডিরেক্টরি')">
+              <div class="card-icon">🌾</div>
+              <h3>বীজ ডিরেক্টরি</h3>
+              <p>সর্বোত্তম বীজ ও সরবরাহকারী খুঁজুন</p>
+              <span class="open-pill">▶ খুলুন</span>
+            </div>
+            <div class="card-3d" onclick="openFeature('ঋণ চেকার')">
+              <div class="card-icon">💳</div>
+              <h3>ঋণ চেকার</h3>
+              <p>আপনার ঋণ যোগ্যতা দ্রুত যাচাই করুন</p>
+              <span class="open-pill">▶ খুলুন</span>
+            </div>
+            <div class="card-3d" onclick="openFeature('ফসল রোটেশন')">
+              <div class="card-icon">🔄</div>
+              <h3>ফসল রোটেশন</h3>
+              <p>মাটির স্বাস্থ্য হিসেবে ফসলের চক্র পরিকল্পনা করুন</p>
+              <span class="open-pill">▶ খুলুন</span>
+            </div>
+            <div class="card-3d" onclick="openFeature('ভিডিও লাইব্রেরি')">
+              <div class="card-icon">🎬</div>
+              <h3>ভিডিও লাইব্রেরি</h3>
+              <p>চাষাবাদের ভিডিও টিউটোরিয়াল দেখুন</p>
+              <span class="open-pill">▶ খুলুন</span>
+            </div>
+            <div class="card-3d" onclick="openFeature('রিপোর্ট এক্সপোর্ট')">
+              <div class="card-icon">📤</div>
+              <h3>রিপোর্ট এক্সপোর্ট</h3>
+              <p>রিপোর্ট তৈরি করে নিরাপদে এক্সপোর্ট করুন</p>
+              <span class="open-pill">▶ খুলুন</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Result & Module Modal -->
+  <div class="modal-overlay" id="resultModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">তথ্য</h2>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody" style="line-height: 1.6; color: #e2e8f0;"></div>
+    </div>
+  </div>
+
+  <script src="js/perf.js"></script>
+  <script src="js/hero3d.js"></script>
+  <script src="script.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

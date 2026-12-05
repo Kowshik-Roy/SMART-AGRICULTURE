@@ -1,0 +1,26 @@
+[
+    {
+        "id": 1,
+        "name": "kowshik",
+        "phone": "3e12",
+        "division": "1233",
+        "district": "12",
+        "land_area": 10.0,
+        "land_type": "কৃষি",
+        "crops_grown": [],
+        "experience_years": 1,
+        "additional_info": ""
+    },
+    {
+        "id": 2,
+        "name": "kowshik",
+        "phone": "3e12",
+        "division": "1233",
+        "district": "12",
+        "land_area": 10.0,
+        "land_type": "কৃষি",
+        "crops_grown": [],
+        "experience_years": 1,
+        "additional_info": ""
+    }
+]

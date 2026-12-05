@@ -1,0 +1,12 @@
+[
+    {
+        "id": 1,
+        "name": "উত্তর মাঠ",
+        "area": 45.0,
+        "location": "গাজীপুর",
+        "soil_type": "দোআঁশ",
+        "current_crop": "ধান",
+        "boundary": "",
+        "history": []
+    }
+]
