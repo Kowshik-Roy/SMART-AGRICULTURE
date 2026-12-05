@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+rice-disease-ai/.env
+rice-disease-ai/dataset/
+uploads/
