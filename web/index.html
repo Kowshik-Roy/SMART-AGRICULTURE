@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261205" />
+  <link rel="stylesheet" href="styles.css?v=20261205b" />
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -138,6 +138,7 @@
               <button class="ctrl-pill" onclick="if(window.HeroFarm3D) HeroFarm3D.setCameraView('drone')">🛸 ড্রোন ভিউ</button>
               <button class="ctrl-pill" onclick="if(window.HeroFarm3D) HeroFarm3D.setCameraView('field')">🌾 ফসল</button>
               <button class="ctrl-pill" onclick="if(window.HeroFarm3D) HeroFarm3D.setCameraView('greenhouse')">🏡 গ্রিনহাউস</button>
+              <button class="ctrl-pill active" onclick="if(window.HeroFarm3D){const on=HeroFarm3D.toggleLabels(); this.classList.toggle('active', on);}">🏷️ লেবেল</button>
             </div>
           </div>
 
@@ -373,9 +374,9 @@
     </div>
   </div>
 
-  <script src="js/perf.js?v=20261205"></script>
-  <script src="js/hero3d.js?v=20261205"></script>
-  <script src="script.js?v=20261205"></script>
-  <script src="js/dashboard.js?v=20261205"></script>
+  <script src="js/perf.js?v=20261205b"></script>
+  <script src="js/hero3d.js?v=20261205b"></script>
+  <script src="script.js?v=20261205b"></script>
+  <script src="js/dashboard.js?v=20261205b"></script>
 </body>
 </html>
