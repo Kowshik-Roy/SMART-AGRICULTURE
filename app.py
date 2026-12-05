@@ -272,6 +272,41 @@ def api_disease_history():
     return jsonify(api.get_disease_history())
 
 
+# --- 12. Gemini AI Agricultural Advisor & Vision ---
+@app.get("/api/gemini/status")
+def api_gemini_status():
+    return jsonify(api.get_gemini_status())
+
+
+@app.post("/api/gemini/key")
+def api_gemini_save_key():
+    d = request.get_json(silent=True) or {}
+    res = api.save_gemini_api_key(d.get("api_key", ""))
+    return jsonify(res), (200 if res.get("success") else 400)
+
+
+@app.post("/api/gemini/ask")
+def api_gemini_ask():
+    d = request.get_json(silent=True) or {}
+    res = api.ask_gemini_advisor(
+        d.get("question", ""),
+        context=d.get("context") or {},
+        previous_interaction_id=d.get("previous_interaction_id"),
+    )
+    return jsonify(res), (200 if res.get("success") else 400)
+
+
+@app.post("/api/gemini/vision")
+def api_gemini_vision():
+    up = request.files.get("file")
+    if not up:
+        return jsonify({"success": False, "error": "কোনো ছবি পাওয়া যায়নি।"}), 400
+    res = api.analyze_leaf_with_gemini(
+        up.read(), mime_type=up.content_type or "image/jpeg", note=request.form.get("note", "")
+    )
+    return jsonify(res), (200 if res.get("success") else 400)
+
+
 if __name__ == "__main__":
     print("=" * 68)
     print("🌾 স্মার্ট কৃষি পরিকল্পনা — Flask 3D Smart Agriculture Platform")

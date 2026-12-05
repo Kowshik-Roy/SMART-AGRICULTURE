@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261205d" />
+  <link rel="stylesheet" href="styles.css?v=20261205e" />
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -36,6 +36,7 @@
         <a class="nav-item" onclick="showMarketPrices()"><i class="fa-solid fa-scale-balanced"></i> <span>বাজার দর</span></a>
         <a class="nav-item" onclick="showProfitCalc()"><i class="fa-solid fa-chart-pie"></i> <span>ফসলের লাভ-ক্ষতি</span></a>
         <a class="nav-item" onclick="openFeature('রোগ-বালাই')"><i class="fa-solid fa-microscope"></i> <span>AI রোগ শনাক্তকরণ</span></a>
+        <a class="nav-item" onclick="openGeminiAdvisorModal()"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>Gemini AI কৃষিবিদ</span></a>
         <a class="nav-item" onclick="openKrishiCalendarModal()"><i class="fa-solid fa-calendar-days"></i> <span>ফসল পঞ্জিকা ও ভয়েস</span></a>
         <a class="nav-item" onclick="navToSection('sec-analytics', this)"><i class="fa-solid fa-lightbulb"></i> <span>স্মার্ট পরামর্শ ও চার্ট</span></a>
         <a class="nav-item" onclick="openNotificationsModal()"><i class="fa-solid fa-bell"></i> <span>বিজ্ঞপ্তি ও অনুস্মারক</span></a>
@@ -88,6 +89,9 @@
           </button>
           <button class="icon-pill" onclick="openSettingsModal()" title="গ্রাফিক্স সেটিংস">
             <i class="fa-solid fa-gear"></i>
+          </button>
+          <button class="icon-pill" onclick="openGeminiAdvisorModal()" title="Gemini AI কৃষিবিদ">
+            🤖 AI কৃষিবিদ
           </button>
           <button class="profile-pill" onclick="openFeature('কৃষক প্রোফাইল')">
             <i class="fa-solid fa-user-check"></i> প্রোফাইল
@@ -254,6 +258,7 @@
             <button class="btn-3d" onclick="searchCrop()">🔍 খুঁজুন</button>
             <button class="btn-3d orange" onclick="openFeature('অন্যান্য ফসলের তথ্য')">+ অন্যান্য ফসল ও ৩ডি চাষ</button>
             <button class="btn-3d" style="background:linear-gradient(135deg,#059669,#047857);" onclick="getCropSuggestions()">✨ ফসলের পরামর্শ দেখুন</button>
+            <button class="btn-3d" style="background:linear-gradient(135deg,#0284c7,#1d4ed8);" onclick="if(window.askGeminiFromPlanning) askGeminiFromPlanning()">🤖 Gemini AI পরামর্শ</button>
           </div>
         </section>
 
@@ -408,10 +413,11 @@
     </div>
   </div>
 
-  <script src="js/perf.js?v=20261205d"></script>
-  <script src="js/hero3d.js?v=20261205d"></script>
-  <script src="script.js?v=20261205d"></script>
-  <script src="js/voice_calendar.js?v=20261205d"></script>
-  <script src="js/dashboard.js?v=20261205d"></script>
+  <script src="js/perf.js?v=20261205e"></script>
+  <script src="js/hero3d.js?v=20261205e"></script>
+  <script src="script.js?v=20261205e"></script>
+  <script src="js/voice_calendar.js?v=20261205e"></script>
+  <script src="js/gemini_ui.js?v=20261205e"></script>
+  <script src="js/dashboard.js?v=20261205e"></script>
 </body>
 </html>

@@ -233,6 +233,26 @@ def api_disease_history():
     return api.get_disease_history()
 
 
+# --- 12. Gemini AI Agricultural Advisor ---
+@app.get("/api/gemini/status")
+def api_gemini_status():
+    return api.get_gemini_status()
+
+
+@app.post("/api/gemini/key")
+def api_gemini_save_key():
+    d = request.json or {}
+    return api.save_gemini_api_key(d.get("api_key", ""))
+
+
+@app.post("/api/gemini/ask")
+def api_gemini_ask():
+    d = request.json or {}
+    return api.ask_gemini_advisor(
+        d.get("question", ""), context=d.get("context") or {}, previous_interaction_id=d.get("previous_interaction_id")
+    )
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("🌐 স্মার্ট কৃষি পরিকল্পনা - 3D Web App চালু হচ্ছে...")

@@ -6,3 +6,5 @@ __pycache__/
 Thumbs.db
 venv/
 .venv/
+.env
+*.env

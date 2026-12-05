@@ -6874,7 +6874,10 @@ async function runAIDiseaseScan() {
         <div style="color:#cbd5e1;font-size:0.83rem;margin-bottom:4px;">সনাক্তকৃত শ্রেণি: <b>${data.disease}</b></div>
         ${data.warning ? `<div style="color:#fbbf24;font-size:0.82rem;margin-bottom:4px;">⚠️ ${data.warning}</div>` : ''}
         <div style="color:#e2e8f0;"><b>প্রতিকার:</b> ${(data.advice && data.advice.bn) || ''}</div>
-        <button class="ctrl-pill active" style="margin-top:6px;" onclick="if(window.speakBangla) speakBangla('${diseaseBn}। নিশ্চয়তা ${confPct} শতাংশ। প্রতিকার: ${((data.advice && data.advice.bn) || '').replace(/'/g, '')}')">🔊 পরামর্শ শুনুন</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+          <button class="ctrl-pill active" onclick="if(window.speakBangla) speakBangla('${diseaseBn}। নিশ্চয়তা ${confPct} শতাংশ। প্রতিকার: ${((data.advice && data.advice.bn) || '').replace(/'/g, '')}')">🔊 পরামর্শ শুনুন</button>
+          <button class="ctrl-pill" style="border-color:#38bdf8;color:#7dd3fc;" onclick="if(window.runGeminiLeafSecondOpinion) runGeminiLeafSecondOpinion()">✨ Gemini ভিশন যাচাই</button>
+        </div>
       `;
     }
     if (typeof morphDisease3D === 'function') {

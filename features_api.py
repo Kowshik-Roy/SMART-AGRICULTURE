@@ -6,11 +6,15 @@ Reuses the exact classes, data files, and formulas from feature_1..feature_10
 and farming.db without altering existing logic.
 """
 
+import base64
+import os
 import sqlite3
 import sys
 from pathlib import Path
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env", override=False)
 RICE_AI_DIR = BASE_DIR / "rice-disease-ai"
 if str(RICE_AI_DIR) not in sys.path:
     sys.path.insert(0, str(RICE_AI_DIR))
@@ -443,3 +447,125 @@ class FeaturesBackend:
                 for r in rows
             ]
         }
+
+    # --- 12. Gemini AI Agricultural Advisor (google-genai + gemini-3.8-flash) ---
+    GEMINI_MODEL = "gemini-3.8-flash"
+
+    def _resolve_gemini_key(self):
+        env_file = BASE_DIR / ".env"
+        if env_file.exists():
+            load_dotenv(env_file, override=True)
+        return (os.environ.get("GEMINI_API_KEY") or "").strip()
+
+    def get_gemini_status(self):
+        key = self._resolve_gemini_key()
+        masked = f"{key[:6]}...{key[-4:]}" if len(key) > 12 else ("***" if key else "")
+        return {
+            "configured": bool(key),
+            "masked": masked,
+            "model": self.GEMINI_MODEL,
+        }
+
+    def save_gemini_api_key(self, api_key):
+        clean_key = (api_key or "").strip()
+        if len(clean_key) < 20:
+            return {"success": False, "error": "সঠিক Gemini API Key দিন (কমপক্ষে ২০ অক্ষর)।"}
+
+        env_file = BASE_DIR / ".env"
+        lines = []
+        if env_file.exists():
+            with open(env_file, "r", encoding="utf-8") as f:
+                lines = [ln for ln in f.read().splitlines() if not ln.startswith("GEMINI_API_KEY=")]
+        lines.append(f"GEMINI_API_KEY={clean_key}")
+        with open(env_file, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        os.environ["GEMINI_API_KEY"] = clean_key
+        return {"success": True, "configured": True, "masked": f"{clean_key[:6]}...{clean_key[-4:]}"}
+
+    def ask_gemini_advisor(self, question, context=None, previous_interaction_id=None):
+        key = self._resolve_gemini_key()
+        if not key:
+            return {
+                "success": False,
+                "needs_key": True,
+                "error": "GEMINI_API_KEY এখনো সেট করা হয়নি। নিচে আপনার Gemini API Key সেভ করুন।",
+            }
+        q = (question or "").strip()
+        if not q:
+            return {"success": False, "error": "অনুগ্রহ করে আপনার কৃষি প্রশ্ন লিখুন।"}
+
+        ctx = context or {}
+        ctx_parts = []
+        if ctx.get("division"):
+            ctx_parts.append(f"বিভাগ: {ctx['division']}")
+        if ctx.get("district"):
+            ctx_parts.append(f"জেলা: {ctx['district']}")
+        if ctx.get("soil"):
+            ctx_parts.append(f"মাটি: {ctx['soil']}")
+        if ctx.get("season"):
+            ctx_parts.append(f"মৌসুম: {ctx['season']}")
+        ctx_str = " | ".join(ctx_parts) if ctx_parts else "বাংলাদেশ সাধারণ কৃষি অঞ্চল"
+
+        sys_inst = (
+            "তুমি বাংলাদেশের একজন অভিজ্ঞ কৃষিবিজ্ঞানী ও স্মার্ট ফার্মিং সহায়ক। "
+            "সর্বদা সহজ, স্পষ্ট, বাস্তবসম্মত ও কৃষক-বান্ধব বাংলায় উত্তর দাও। "
+            "বাংলাদেশ কৃষি গবেষণা ইনস্টিটিউট (BARI) ও বাংলাদেশ ধান গবেষণা ইনস্টিটিউট (BRRI)-এর "
+            "নিয়ম অনুসারে ফসল, সার (বিঘা/হেক্টর), সেচ ও রোগ-বালাই প্রতিকার বলো। "
+            "জরুরি প্রয়োজনে কৃষি কল সেন্টার ১৬১২৩ উল্লেখ করতে পারো।"
+        )
+        full_prompt = f"কৃষকের অবস্থান ও পরিবেশ: {ctx_str}\nপ্রশ্ন: {q}"
+
+        try:
+            from google import genai
+            client = genai.Client(api_key=key)
+            kwargs = {
+                "model": self.GEMINI_MODEL,
+                "input": full_prompt,
+                "system_instruction": sys_inst,
+            }
+            if previous_interaction_id:
+                kwargs["previous_interaction_id"] = previous_interaction_id
+            interaction = client.interactions.create(**kwargs)
+            return {
+                "success": True,
+                "answer": interaction.output_text or "উত্তর তৈরি করা যায়নি।",
+                "interaction_id": getattr(interaction, "id", None),
+                "model": self.GEMINI_MODEL,
+            }
+        except Exception as e:
+            return {"success": False, "error": f"Gemini API ত্রুটি: {str(e)}"}
+
+    def analyze_leaf_with_gemini(self, file_bytes, mime_type="image/jpeg", note=""):
+        key = self._resolve_gemini_key()
+        if not key:
+            return {
+                "success": False,
+                "needs_key": True,
+                "error": "Gemini ভিশন ব্যবহারের জন্য GEMINI_API_KEY সেট করুন।",
+            }
+        try:
+            from google import genai
+            client = genai.Client(api_key=key)
+            b64_img = base64.b64encode(file_bytes).decode("utf-8")
+            prompt = (
+                "এই ফসল বা পাতার ছবিটি পরীক্ষা করে বাংলায় সংক্ষেপে লেখো:\n"
+                "১) ফসল ও সম্ভাব্য রোগ বা পোকামাকড়ের নাম\n"
+                "২) মূল লক্ষণ\n"
+                "৩) কার্যকর প্রতিকার ও জৈব/রাসায়নিক ব্যবস্থাপনা\n"
+                + (f"কৃষকের নোট: {note}" if note else "")
+            )
+            interaction = client.interactions.create(
+                model=self.GEMINI_MODEL,
+                input=[
+                    {"type": "text", "text": prompt},
+                    {"type": "image", "data": b64_img, "mime_type": mime_type or "image/jpeg"},
+                ],
+                system_instruction="তুমি বাংলাদেশের কৃষি রোগ-বালাই বিশেষজ্ঞ। বাংলায় স্পষ্ট ও নিরাপদ পরামর্শ দাও।",
+            )
+            return {
+                "success": True,
+                "analysis": interaction.output_text or "",
+                "model": self.GEMINI_MODEL,
+            }
+        except Exception as e:
+            return {"success": False, "error": f"Gemini ভিশন ত্রুটি: {str(e)}"}
