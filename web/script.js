@@ -6080,159 +6080,251 @@ function render3DGovBenefits(canvasId) {
   animate();
 }
 
-// --- Quick Action 7: Pest & Disease 3D Crop Scanner & Healing Spray ---
+// --- Quick Action 7: Hyper-Realistic 3D Paddy Disease & Healing Bio-Scanner ---
 let triggerHealScan3D = null;
+let morphDisease3D = null;
+let currentDiseaseName3D = 'পাতার দাগ রোগ';
+
 function render3DDiseaseScanner(canvasId) {
-  const ctx = createStudio3DStage(canvasId, [2.8, 2.2, 4.4], [0, 0.85, 0]);
+  const ctx = createStudio3DStage(canvasId, [2.35, 2.05, 3.65], [0, 1.35, 0]);
   if (!ctx) return;
   const { scene, camera, renderer, controls } = ctx;
 
-  // 1. Golden-Hour Sky Dome + Beveled Soil Bed with Paddy Field Bunds (জমির আইল)
+  // 1. Atmospheric Dark-Emerald & Golden-Hour Agri-Field Sky Dome + FogExp2
+  scene.fog = new THREE.FogExp2(0x092419, 0.042);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      topColor: { value: new THREE.Color(0x0f172a) },
-      horizonColor: { value: new THREE.Color(0xb45309) }
+      topColor: { value: new THREE.Color(0x041d15) },
+      midColor: { value: new THREE.Color(0x0f3b2a) },
+      horizonColor: { value: new THREE.Color(0x3a6b48) },
+      sunGlow: { value: new THREE.Color(0xfbbf24) }
     },
     vertexShader: `varying vec3 vP; void main(){ vP=(modelMatrix*vec4(position,1.0)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.0); }`,
-    fragmentShader: `uniform vec3 topColor; uniform vec3 horizonColor; varying vec3 vP; void main(){ float h=normalize(vP).y; gl_FragColor=vec4(mix(horizonColor,topColor,smoothstep(-0.08,0.6,h)),1.0); }`
+    fragmentShader: `
+      uniform vec3 topColor; uniform vec3 midColor; uniform vec3 horizonColor; uniform vec3 sunGlow;
+      varying vec3 vP;
+      void main(){
+        vec3 d = normalize(vP);
+        float h = clamp(d.y * 1.4, 0.0, 1.0);
+        vec3 base = mix(horizonColor, midColor, smoothstep(0.0, 0.35, h));
+        base = mix(base, topColor, smoothstep(0.35, 0.95, h));
+        float glow = pow(max(dot(d, normalize(vec3(0.7, 0.18, -0.7))), 0.0), 10.0);
+        base += sunGlow * glow * 0.28;
+        gl_FragColor = vec4(base, 1.0);
+      }
+    `
   });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), skyMat));
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(52, 24, 16), skyMat));
 
-  const bumpTex = createProceduralBumpTexture(128, 70);
+  const bumpTex = createProceduralBumpTexture(120, 75);
+  bumpTex.repeat.set(3, 3);
+
+  // Extended Paddy Field Floor + Beveled Dark-Loam Soil Bed + Rustic Earthen Bunds (মাটির আইল)
+  const outerField = new THREE.Mesh(
+    new THREE.CircleGeometry(18, 36),
+    new THREE.MeshStandardMaterial({ color: 0x163826, roughness: 0.94, bumpMap: bumpTex, bumpScale: 0.04 })
+  );
+  outerField.rotation.x = -Math.PI / 2;
+  outerField.position.y = -0.14;
+  outerField.receiveShadow = true;
+  scene.add(outerField);
 
   const soilBed = new THREE.Mesh(
-    new THREE.BoxGeometry(2.8, 0.36, 2.6),
-    new THREE.MeshStandardMaterial({ color: 0x3e220d, roughness: 0.95, bumpMap: bumpTex, bumpScale: 0.035 })
+    new THREE.BoxGeometry(3.6, 0.34, 3.4),
+    new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.95, bumpMap: bumpTex, bumpScale: 0.055 })
   );
-  soilBed.position.y = 0.02;
+  soilBed.position.y = 0.01;
   soilBed.receiveShadow = true;
   scene.add(soilBed);
 
-  // Field border bunds (জমির আইল)
-  const bundMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.88 });
-  [[-1.4, 0, 0.2, 2.8], [1.4, 0, 0.2, 2.8], [0, -1.3, 3.0, 0.2], [0, 1.3, 3.0, 0.2]].forEach(([bx, bz, bw, bd]) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.24, bd), bundMat);
-    b.position.set(bx, 0.24, bz);
+  // Flooded reflective water layer over paddy loam
+  const paddyWaterSheen = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.35, 3.15),
+    new THREE.MeshStandardMaterial({ color: 0x0e4d5c, roughness: 0.14, metalness: 0.38, transparent: true, opacity: 0.56 })
+  );
+  paddyWaterSheen.rotation.x = -Math.PI / 2;
+  paddyWaterSheen.position.y = 0.185;
+  paddyWaterSheen.receiveShadow = true;
+  scene.add(paddyWaterSheen);
+
+  // Rustic Earthen Bunds (মাটির আইল — no plastic green!)
+  const earthenBundMat = new THREE.MeshStandardMaterial({ color: 0x52341e, roughness: 0.94, bumpMap: bumpTex, bumpScale: 0.06 });
+  [[-1.8, 0, 0.28, 3.6], [1.8, 0, 0.28, 3.6], [0, -1.7, 3.88, 0.28], [0, 1.7, 3.88, 0.28]].forEach(([bx, bz, bw, bd]) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.26, bd), earthenBundMat);
+    b.position.set(bx, 0.22, bz);
     b.receiveShadow = true;
     b.castShadow = true;
     scene.add(b);
   });
 
-  // 2. High-Detail Hero 3D Paddy Plant (ধান গাছ) with Tillers, Broad Leaves & Panicles
+  // Surrounding Background Rice Stalks fading smoothly into depth fog
+  const bgRiceMat = new THREE.MeshStandardMaterial({ color: 0x1e5c31, roughness: 0.65 });
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2;
+    const dist = 3.2 + (i % 3) * 1.4;
+    const bgGrp = new THREE.Group();
+    bgGrp.position.set(Math.cos(ang) * dist, -0.1, Math.sin(ang) * dist);
+    for (let k = 0; k < 3; k++) {
+      const c = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0.18, 0.75, 0),
+        new THREE.Vector3(0.42, 0.95, 0)
+      ]);
+      const blade = new THREE.Mesh(new THREE.TubeGeometry(c, 6, 0.025, 4, false), bgRiceMat);
+      blade.rotation.y = ang + k * 2.1;
+      bgGrp.add(blade);
+    }
+    scene.add(bgGrp);
+  }
+
+  // 2. Hero 2.2x Scaled Lush 3D Paddy Plant (ধান গাছ) — Tillers, Broad Leaves & Drooping Panicles
   const healthyGreen = new THREE.Color(0x16a34a);
-  const sickYellow = new THREE.Color(0xca8a04);
+  const sickYellow = new THREE.Color(0xb8860b);
   const healthyGold = new THREE.Color(0xfacc15);
   const rotDark = new THREE.Color(0x451a03);
 
-  const leafMat = new THREE.MeshStandardMaterial({ color: healthyGreen.clone(), roughness: 0.55 });
-  const baseStemMat = new THREE.MeshStandardMaterial({ color: healthyGreen.clone(), roughness: 0.6 });
-  const panicleMat = new THREE.MeshStandardMaterial({ color: healthyGold.clone(), roughness: 0.45 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: healthyGreen.clone(), roughness: 0.5, bumpMap: bumpTex, bumpScale: 0.015 });
+  const baseStemMat = new THREE.MeshStandardMaterial({ color: healthyGreen.clone(), roughness: 0.58 });
+  const panicleMat = new THREE.MeshStandardMaterial({ color: healthyGold.clone(), roughness: 0.36 });
 
   const plantRoot = new THREE.Group();
-  plantRoot.position.y = 0.2;
+  plantRoot.position.y = 0.16;
+  plantRoot.scale.setScalar(1.95); // Fills hero frame cleanly (~2.2x visual presence)
 
-  // Lower stem base + upper stem
-  const lowerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.45, 8), baseStemMat);
-  lowerStem.position.y = 0.22;
-  lowerStem.castShadow = true;
-  const upperStem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.72, 8), leafMat);
-  upperStem.position.y = 0.78;
-  upperStem.castShadow = true;
-  plantRoot.add(lowerStem, upperStem);
-
-  // Broad arching paddy leaves + tillers (কুশি)
   const spots = [];
-  for (let i = 0; i < 8; i++) {
-    const ang = (i / 8) * Math.PI * 2;
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.25 + (i % 3) * 0.18, 0),
-      new THREE.Vector3(0.35, 0.72 + (i % 2) * 0.18, 0),
-      new THREE.Vector3(0.68, 0.52, 0)
-    ]);
-    const leaf = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.032, 5, false), leafMat);
-    leaf.rotation.y = ang;
-    leaf.castShadow = true;
-    plantRoot.add(leaf);
+  const paniclePivots = [];
+  const leafClusters = [];
 
-    // Necrotic brown/yellow disease spots on leaves
-    const spot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.046, 6, 6),
-      new THREE.MeshBasicMaterial({ color: 0x78350f, transparent: true, opacity: 0 })
-    );
-    spot.position.set(Math.cos(ang) * 0.4, 0.72 + (i % 2) * 0.12, -Math.sin(ang) * 0.4);
-    plantRoot.add(spot);
-    spots.push(spot);
-  }
+  // 3 Distinct Tillers (কুশি)
+  const tillerConfigs = [
+    { x: 0, z: 0, tiltX: 0, tiltZ: 0, hScale: 1.0 },
+    { x: -0.11, z: 0.07, tiltX: 0.06, tiltZ: 0.1, hScale: 0.9 },
+    { x: 0.11, z: -0.06, tiltX: -0.05, tiltZ: -0.09, hScale: 0.88 }
+  ];
 
-  // Top Grain Panicles (ধানের শীষ)
-  const paniclePivot = new THREE.Group();
-  paniclePivot.position.y = 1.12;
-  for (let p = 0; p < 2; p++) {
-    const pCurve = createPanicleStalkGeometry(0.58, p === 0 ? 0.24 : -0.22);
-    const pStalk = new THREE.Mesh(new THREE.TubeGeometry(pCurve, 10, 0.018, 4, false), panicleMat);
-    pStalk.rotation.y = p * 2.2;
-    for (let g = 0; g < 8; g++) {
-      const pt = pCurve.getPoint(0.45 + (g / 7) * 0.55);
-      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.036, 6, 5), panicleMat);
-      bead.position.set(pt.x, pt.y - 0.02, pt.z);
+  tillerConfigs.forEach((tc, tIdx) => {
+    const tiller = new THREE.Group();
+    tiller.position.set(tc.x, 0, tc.z);
+    tiller.rotation.set(tc.tiltX, tIdx * 1.1, tc.tiltZ);
+    tiller.scale.y = tc.hScale;
+
+    const lowerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.068, 0.48, 8), baseStemMat);
+    lowerStem.position.y = 0.24;
+    lowerStem.castShadow = true;
+    const upperStem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.048, 0.68, 8), leafMat);
+    upperStem.position.y = 0.8;
+    upperStem.castShadow = true;
+    tiller.add(lowerStem, upperStem);
+
+    // 4 Broad Arching Leaves per Tiller (12 lush leaves total)
+    for (let i = 0; i < 4; i++) {
+      const ang = (i / 4) * Math.PI * 2 + tIdx * 0.7;
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.22 + i * 0.14, 0),
+        new THREE.Vector3(0.28, 0.72 + (i % 2) * 0.14, 0),
+        new THREE.Vector3(0.62, 0.48, 0)
+      ]);
+      const leaf = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.032, 5, false), leafMat);
+      leaf.scale.set(1.0, 1.0, 1.65); // Flatten slightly for broad paddy leaf silhouette
+      leaf.rotation.y = ang;
+      leaf.castShadow = true;
+      tiller.add(leaf);
+      leafClusters.push(leaf);
+
+      // Necrotic brown leaf lesions (পাতার দাগ রোগ)
+      const spot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.048, 7, 6),
+        new THREE.MeshBasicMaterial({ color: 0x6b2d0a, transparent: true, opacity: 0 })
+      );
+      spot.scale.set(1.4, 0.7, 1.0);
+      spot.position.set(Math.cos(ang) * 0.34, 0.65 + (i % 2) * 0.12, -Math.sin(ang) * 0.34);
+      tiller.add(spot);
+      spots.push(spot);
+    }
+
+    // Drooping Grain Panicle (ধানের শীষ) on top of each tiller
+    const pPivot = new THREE.Group();
+    pPivot.position.y = 1.12;
+    const pCurve = createPanicleStalkGeometry(0.56, 0.28);
+    const pStalk = new THREE.Mesh(new THREE.TubeGeometry(pCurve, 10, 0.016, 5, false), panicleMat);
+    for (let g = 0; g < 10; g++) {
+      const pt = pCurve.getPoint(0.42 + (g / 9) * 0.58);
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.034, 6, 5), panicleMat);
+      bead.scale.set(1.45, 0.8, 0.8);
+      bead.position.set(pt.x + ((g % 2) * 0.025 - 0.012), pt.y - 0.015, pt.z);
+      bead.castShadow = true;
       pStalk.add(bead);
     }
-    paniclePivot.add(pStalk);
-  }
-  plantRoot.add(paniclePivot);
+    pPivot.add(pStalk);
+    tiller.add(pPivot);
+    paniclePivots.push(pPivot);
+
+    plantRoot.add(tiller);
+  });
   scene.add(plantRoot);
 
-  // Fungal Spore Particles (for Leaf Brown Spot)
+  // Fungal Spore Particles
   const sporeGeo = new THREE.BufferGeometry();
-  const sporePos = new Float32Array(30 * 3);
-  for (let i = 0; i < 30; i++) {
-    sporePos[i * 3] = (Math.random() - 0.5) * 1.2;
-    sporePos[i * 3 + 1] = 0.5 + Math.random() * 0.9;
-    sporePos[i * 3 + 2] = (Math.random() - 0.5) * 1.2;
+  const sporePos = new Float32Array(36 * 3);
+  for (let i = 0; i < 36; i++) {
+    sporePos[i * 3] = (Math.random() - 0.5) * 1.8;
+    sporePos[i * 3 + 1] = 0.7 + Math.random() * 1.5;
+    sporePos[i * 3 + 2] = (Math.random() - 0.5) * 1.8;
   }
   sporeGeo.setAttribute('position', new THREE.BufferAttribute(sporePos, 3));
-  const sporeMat = new THREE.PointsMaterial({ color: 0xf59e0b, size: 0.045, transparent: true, opacity: 0 });
+  const sporeMat = new THREE.PointsMaterial({ color: 0xf59e0b, size: 0.055, transparent: true, opacity: 0 });
   scene.add(new THREE.Points(sporeGeo, sporeMat));
 
-  // 3. Holographic Diagnostic Laser Ring & 3D Sprayer Nozzle + Mist
+  // 3. Sleek Idle Orbiting Holographic Scanner Ring + Laser Sweep + 3D Sprayer Nozzle & Mist
+  const idleRingMat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.52, side: THREE.DoubleSide });
+  const idleRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.018, 8, 48), idleRingMat);
+  idleRing.rotation.x = Math.PI / 2;
+  idleRing.position.y = 1.25;
+  scene.add(idleRing);
+
   const laserMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0, side: THREE.DoubleSide });
-  const laserRing = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.028, 8, 32), laserMat);
+  const laserRing = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.036, 8, 42), laserMat);
   laserRing.rotation.x = Math.PI / 2;
   scene.add(laserRing);
 
+  // Metallic 3D Agricultural Sprayer Nozzle
   const nozzleGroup = new THREE.Group();
-  nozzleGroup.position.set(2.4, 1.35, 0.4);
-  const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 8), metalMat);
+  nozzleGroup.position.set(2.8, 1.85, 0.5);
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.18 });
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 1.5, 10), metalMat);
   rod.rotation.z = Math.PI / 2;
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 10), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0x059669, metalness: 0.4 }));
+  collar.rotation.z = Math.PI / 2;
+  collar.position.x = -0.68;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.18, 10), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.5 }));
   tip.rotation.z = Math.PI / 2;
-  tip.position.x = -0.62;
-  nozzleGroup.add(rod, tip);
+  tip.position.x = -0.82;
+  nozzleGroup.add(rod, collar, tip);
   nozzleGroup.visible = false;
   scene.add(nozzleGroup);
 
   const mistGeo = new THREE.BufferGeometry();
-  const mistPos = new Float32Array(65 * 3);
-  for (let i = 0; i < 65; i++) {
-    mistPos[i * 3] = (Math.random() - 0.5) * 1.2;
-    mistPos[i * 3 + 1] = 0.4 + Math.random() * 1.1;
-    mistPos[i * 3 + 2] = (Math.random() - 0.5) * 1.2;
+  const mistPos = new Float32Array(95 * 3);
+  for (let i = 0; i < 95; i++) {
+    mistPos[i * 3] = (Math.random() - 0.5) * 1.9;
+    mistPos[i * 3 + 1] = 0.5 + Math.random() * 1.8;
+    mistPos[i * 3 + 2] = (Math.random() - 0.5) * 1.9;
   }
   mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
-  const mistMat = new THREE.PointsMaterial({ color: 0x2dd4bf, size: 0.068, transparent: true, opacity: 0 });
+  const mistMat = new THREE.PointsMaterial({ color: 0x2dd4bf, size: 0.085, transparent: true, opacity: 0 });
   scene.add(new THREE.Points(mistGeo, mistMat));
 
   // Floating Status Badge
-  const statusBadge = makeFloatingLabelSprite('⚠️ রোগ শনাক্তকরণ', 'তালিকা থেকে রোগ নির্বাচন করুন');
-  statusBadge.scale.set(3.2, 0.9, 1);
-  statusBadge.position.set(0, 2.2, 0);
+  const statusBadge = makeFloatingLabelSprite('🔬 বায়ো-ডায়াগনস্টিক স্ক্যানার', 'ছবি আপলোড করুন বা রোগ ক্লিক করুন');
+  statusBadge.scale.set(3.15, 0.88, 1);
+  statusBadge.position.set(0, 3.0, 0);
   scene.add(statusBadge);
 
-  let diseaseMode = 'leaf'; // 'leaf' | 'panicle' | 'root'
+  let diseaseMode = 'leaf';
   let scanStart = -99999;
+  let healedBadgeShown = false;
   let camFocusTarget = null;
   let camFocusPos = null;
 
@@ -6246,30 +6338,52 @@ function render3DDiseaseScanner(canvasId) {
   }
 
   function applyDiseaseVisuals(dName = '') {
-    if (dName.includes('শীষ')) diseaseMode = 'panicle';
-    else if (dName.includes('গোড়া') || dName.includes('গোড়া')) diseaseMode = 'root';
+    currentDiseaseName3D = dName || 'পাতার দাগ রোগ';
+    if (dName.includes('শীষ') || dName.toLowerCase().includes('blast')) diseaseMode = 'panicle';
+    else if (dName.includes('গোড়া') || dName.includes('গোড়া') || dName.toLowerCase().includes('tungro') || dName.toLowerCase().includes('blight')) diseaseMode = 'root';
+    else if (dName.includes('সুস্থ') || dName.toLowerCase().includes('healthy')) diseaseMode = 'healthy';
     else diseaseMode = 'leaf';
 
-    // Reset symptom preview before scan
     leafMat.color.copy(diseaseMode === 'leaf' ? sickYellow : healthyGreen);
     baseStemMat.color.copy(diseaseMode === 'root' ? rotDark : healthyGreen);
     panicleMat.color.copy(diseaseMode === 'panicle' ? rotDark : healthyGold);
-    paniclePivot.rotation.z = diseaseMode === 'panicle' ? -0.65 : 0;
-    plantRoot.rotation.z = diseaseMode === 'root' ? 0.38 : 0;
+    paniclePivots.forEach((pp) => { pp.rotation.z = diseaseMode === 'panicle' ? -0.68 : 0; });
+    plantRoot.rotation.z = diseaseMode === 'root' ? 0.34 : 0;
     spots.forEach((sp) => { sp.material.opacity = diseaseMode === 'leaf' ? 1 : 0; });
-    sporeMat.opacity = diseaseMode === 'leaf' ? 0.75 : 0;
+    sporeMat.opacity = diseaseMode === 'leaf' ? 0.85 : 0;
   }
 
   applyDiseaseVisuals('পাতার দাগ রোগ');
 
-  triggerHealScan3D = (diseaseName = 'পাতার দাগ রোগ') => {
+  morphDisease3D = (diseaseName = 'পাতার দাগ রোগ', sub = 'AI দ্বারা রোগের লক্ষণ চিহ্নিত') => {
+    scanStart = -99999;
+    healedBadgeShown = false;
+    nozzleGroup.visible = false;
+    mistMat.opacity = 0;
+    laserMat.opacity = 0;
     applyDiseaseVisuals(diseaseName);
-    scanStart = performance.now();
-    setStatusText(`⚠️ শনাক্ত: ${diseaseName}`, 'বায়ো-লেজার স্ক্যান ও চিকিৎসা চলছে...');
-
-    const focusY = diseaseMode === 'panicle' ? 1.3 : diseaseMode === 'root' ? 0.45 : 0.9;
+    setStatusText(`⚠️ শনাক্ত: ${diseaseName}`, sub);
+    const focusY = diseaseMode === 'panicle' ? 2.0 : diseaseMode === 'root' ? 0.75 : 1.35;
     camFocusTarget = new THREE.Vector3(0, focusY, 0);
-    camFocusPos = new THREE.Vector3(2.1, focusY + 0.9, 3.3);
+    camFocusPos = new THREE.Vector3(2.15, focusY + 0.7, 3.25);
+  };
+
+  triggerHealScan3D = (diseaseName) => {
+    const targetDisease = diseaseName || currentDiseaseName3D || 'পাতার দাগ রোগ';
+    applyDiseaseVisuals(targetDisease);
+    scanStart = performance.now();
+    healedBadgeShown = false;
+    setStatusText(`🩺 চিকিৎসা: ${targetDisease}`, 'বায়ো-লেজার স্ক্যান ও জৈব স্প্রে চলছে...');
+
+    const focusY = diseaseMode === 'panicle' ? 2.0 : diseaseMode === 'root' ? 0.75 : 1.35;
+    camFocusTarget = new THREE.Vector3(0, focusY, 0);
+    camFocusPos = new THREE.Vector3(2.15, focusY + 0.7, 3.25);
+  };
+
+  registerMiniCleanup(scene, renderer, controls);
+  extraMiniCleanup = () => {
+    triggerHealScan3D = null;
+    morphDisease3D = null;
   };
 
   function animate() {
@@ -6278,50 +6392,56 @@ function render3DDiseaseScanner(canvasId) {
     const t = now * 0.002;
     const elapsed = (now - scanStart) / 1000;
 
+    // Gentle idle holographic scanner ring orbit + subtle plant breeze
+    idleRing.position.y = 1.3 + Math.sin(t * 1.1) * 0.55;
+    idleRing.rotation.z += 0.015;
+    idleRingMat.opacity = elapsed >= 0 && elapsed < 4.2 ? 0.18 : 0.45 + Math.sin(t * 2) * 0.12;
+
     if (elapsed >= 0 && elapsed < 4.2) {
-      // Step 1 (0.0s - 1.2s): Holographic Diagnostic Scan
+      // Phase 1 (0.0s - 1.2s): Glowing Red-to-Emerald Laser Scan Sweep
       if (elapsed < 1.2) {
         const p = elapsed / 1.2;
-        laserMat.color.setHex(p < 0.5 ? 0xef4444 : 0xf59e0b);
-        laserMat.opacity = 0.92;
-        laserRing.position.y = 0.3 + Math.sin(p * Math.PI) * 1.45;
+        laserMat.color.setHex(p < 0.55 ? 0xef4444 : 0x10b981);
+        laserMat.opacity = 0.95;
+        laserRing.position.y = 0.25 + Math.sin(p * Math.PI) * 2.15;
         nozzleGroup.visible = false;
         mistMat.opacity = 0;
       }
-      // Step 2 (1.2s - 2.4s): Sprayer Nozzle Extends & Mist Treatment
-      else if (elapsed < 2.4) {
+      // Phase 2 (1.2s - 2.5s): Metallic 3D Sprayer Nozzle Extends + Cyan-Emerald Mist Spray
+      else if (elapsed < 2.5) {
         laserMat.opacity = 0;
-        const sp = (elapsed - 1.2) / 1.2;
+        const sp = (elapsed - 1.2) / 1.3;
         nozzleGroup.visible = true;
-        nozzleGroup.position.x = 2.4 - Math.sin(sp * Math.PI) * 0.95;
-        nozzleGroup.position.y = diseaseMode === 'panicle' ? 1.45 : diseaseMode === 'root' ? 0.55 : 1.05;
-        mistMat.opacity = Math.sin(sp * Math.PI) * 0.9;
-        sporeMat.opacity = (1 - sp) * 0.75;
+        nozzleGroup.position.x = 2.6 - Math.sin(sp * Math.PI) * 1.05;
+        nozzleGroup.position.y = diseaseMode === 'panicle' ? 2.15 : diseaseMode === 'root' ? 0.85 : 1.55;
+        mistMat.opacity = Math.sin(sp * Math.PI) * 0.92;
+        sporeMat.opacity = (1 - sp) * 0.85;
       }
-      // Step 3 (2.4s+): Full Plant Recovery + Confirmation Badge
+      // Phase 3 (2.5s+): Plant Heals to Vibrant Emerald Green + Success Badge
       else {
         nozzleGroup.visible = false;
         mistMat.opacity = 0;
         sporeMat.opacity = 0;
-        const rp = Math.min(1, (elapsed - 2.4) / 0.9);
-        leafMat.color.lerp(healthyGreen, rp * 0.25);
-        baseStemMat.color.lerp(healthyGreen, rp * 0.25);
-        panicleMat.color.lerp(healthyGold, rp * 0.25);
-        paniclePivot.rotation.z *= (1 - rp * 0.2);
-        plantRoot.rotation.z *= (1 - rp * 0.2);
+        const rp = Math.min(1, (elapsed - 2.5) / 0.9);
+        leafMat.color.lerp(healthyGreen, rp * 0.28);
+        baseStemMat.color.lerp(healthyGreen, rp * 0.28);
+        panicleMat.color.lerp(healthyGold, rp * 0.28);
+        paniclePivots.forEach((pp) => { pp.rotation.z *= (1 - rp * 0.22); });
+        plantRoot.rotation.z *= (1 - rp * 0.22);
         spots.forEach((sp) => { sp.material.opacity = Math.max(0, 1 - rp); });
-        if (rp > 0.75) {
-          setStatusText('চিকিৎসা সম্পন্ন! ফসল সুস্থ ✅', 'গাছ এখন রোগমুক্ত ও সতেজ');
+        if (rp > 0.72 && !healedBadgeShown) {
+          healedBadgeShown = true;
+          setStatusText('চিকিৎসা সফল! ফসল সুস্থ ✅', 'গাছ এখন রোগমুক্ত ও সতেজ সবুজ');
         }
       }
     } else if (scanStart < 0) {
-      plantRoot.rotation.z = (diseaseMode === 'root' ? 0.38 : 0) + Math.sin(t * 1.5) * 0.03;
+      plantRoot.rotation.z = (diseaseMode === 'root' ? 0.34 : 0) + Math.sin(t * 1.4) * 0.025;
     }
 
     if (camFocusTarget && camFocusPos && controls) {
-      controls.target.lerp(camFocusTarget, 0.05);
-      camera.position.lerp(camFocusPos, 0.05);
-      if (camera.position.distanceTo(camFocusPos) < 0.1) {
+      controls.target.lerp(camFocusTarget, 0.06);
+      camera.position.lerp(camFocusPos, 0.06);
+      if (camera.position.distanceTo(camFocusPos) < 0.08) {
         camFocusTarget = null;
         camFocusPos = null;
       }
@@ -6585,24 +6705,38 @@ async function openFeature(name) {
     } catch (_) {}
     const rows = d.common_diseases.map(x => `<tr style="cursor:pointer;" onclick="if(triggerHealScan3D) triggerHealScan3D('${x.name}')"><td><b>${x.name}</b></td><td>${x.symptoms}</td><td>${x.cure}</td></tr>`).join('');
     openModal('🐛 রোগ-বালাই, প্রতিকার ও AI পাতা স্ক্যানার', `
-      <div style="background:rgba(16,185,129,0.1);border:1px dashed rgba(74,222,128,0.45);border-radius:14px;padding:12px 14px;margin-bottom:12px;">
-        <div style="font-weight:700;color:#fde047;margin-bottom:8px;">📸 AI দিয়ে ধানের পাতার রোগ শনাক্ত করুন (ONNX Deep Learning)</div>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-          <input id="diseaseImgInput" type="file" accept="image/*" class="feat-input" style="flex:1;min-width:210px;" onchange="previewDiseaseImg(this)" />
-          <button class="btn-3d" onclick="runAIDiseaseScan()">🔬 AI শনাক্ত করুন</button>
+      <div class="ai-upload-card">
+        <div style="font-weight:700;color:#fde047;margin-bottom:8px;">📸 AI পাতা স্ক্যানার — ধানের পাতার ছবি দিয়ে তাৎক্ষণিক রোগ নির্ণয়</div>
+        <div id="diseaseDropZone" class="ai-dropzone"
+             onclick="document.getElementById('diseaseImgInput').click()"
+             ondragover="event.preventDefault(); this.classList.add('dragover')"
+             ondragleave="this.classList.remove('dragover')"
+             ondrop="handleDiseaseDrop(event)">
+          <div class="ai-drop-left">
+            <div class="ai-drop-icon"><i class="fa-solid fa-leaf"></i></div>
+            <div>
+              <div style="font-weight:600;color:#f0fdf4;font-size:0.94rem;">ধানের পাতার ছবি এখানে টেনে আনুন বা ক্লিক করে বেছে নিন</div>
+              <div style="font-size:0.78rem;color:#94a3b8;">JPG, PNG, WEBP সমর্থিত • ONNX Deep Learning মডেল</div>
+            </div>
+          </div>
+          <button type="button" class="btn-3d" onclick="event.stopPropagation(); runAIDiseaseScan()">🔬 AI শনাক্ত করুন</button>
+          <input id="diseaseImgInput" type="file" accept="image/*" style="display:none;" onchange="previewDiseaseImg(this)" />
         </div>
-        <div id="aiDiseasePreviewWrap" style="margin-top:8px;display:none;align-items:center;gap:12px;flex-wrap:wrap;">
-          <img id="aiDiseasePreviewImg" style="max-height:95px;border-radius:10px;border:1px solid rgba(74,222,128,0.4);" />
+        <div id="aiDiseasePreviewWrap" class="ai-preview-row">
+          <div id="aiScanFrame" class="ai-scan-frame">
+            <img id="aiDiseasePreviewImg" alt="Leaf Preview" />
+            <div class="ai-scan-line"></div>
+          </div>
           <div id="aiDiseaseResult" style="flex:1;min-width:220px;font-size:0.9rem;"></div>
         </div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-size:0.85rem;color:#86efac;">💡 যেকোনো রোগে ক্লিক করে ৩ডি স্ক্যান ও স্প্রে দেখুন</span>
-        <button class="btn-3d" style="padding:7px 14px;font-size:0.84rem;" onclick="if(triggerHealScan3D) triggerHealScan3D('পাতার দাগ রোগ')">🩺 স্ক্যান ও চিকিৎসা</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+        <span style="font-size:0.85rem;color:#86efac;">💡 নিচের রোগের সারিতে ক্লিক করলে ৩ডি গাছে লক্ষণ ও স্প্রে চিকিৎসা দেখা যাবে</span>
+        <button class="btn-3d" style="padding:7px 14px;font-size:0.84rem;" onclick="if(triggerHealScan3D) triggerHealScan3D()">🩺 স্ক্যান ও চিকিৎসা</button>
       </div>
       <canvas id="disease-3d-canvas" class="mini-3d-stage"></canvas>
-      <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>রোগ</th><th>লক্ষণ</th><th>প্রতিকার</th></tr></thead><tbody>${rows}</tbody></table></div>
-      ${histRows ? `<div style="margin-top:12px;"><div style="font-weight:700;color:#93c5fd;margin-bottom:6px;">🕒 সাম্প্রতিক AI স্ক্যান রেকর্ড (SQLite)</div><div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>শনাক্তকৃত রোগ</th><th>আত্মবিশ্বাস</th><th>ছবি</th><th>তারিখ</th></tr></thead><tbody>${histRows}</tbody></table></div></div>` : ''}
+      <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>রোগ (ক্লিক করুন)</th><th>লক্ষণ</th><th>প্রতিকার</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${histRows ? `<div style="margin-top:12px;"><div style="font-weight:700;color:#93c5fd;margin-bottom:6px;">🕒 সাম্প্রতিক AI স্ক্যান রেকর্ড (SQLite)</div><div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>শনাক্তকৃত রোগ</th><th>নিশ্চয়তা</th><th>ছবি</th><th>তারিখ</th></tr></thead><tbody>${histRows}</tbody></table></div></div>` : ''}
     `);
     render3DDiseaseScanner('disease-3d-canvas');
     return;
@@ -6675,25 +6809,43 @@ async function openFeature(name) {
   }
 }
 
+let selectedDiseaseFile = null;
+
+function handleDiseaseDrop(ev) {
+  ev.preventDefault();
+  const dz = document.getElementById('diseaseDropZone');
+  if (dz) dz.classList.remove('dragover');
+  const file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+  if (file) {
+    selectedDiseaseFile = file;
+    previewDiseaseImg({ files: [file] });
+  }
+}
+
 function previewDiseaseImg(input) {
   const file = input && input.files && input.files[0];
   if (!file) return;
+  selectedDiseaseFile = file;
   const wrap = document.getElementById('aiDiseasePreviewWrap');
+  const frame = document.getElementById('aiScanFrame');
   const img = document.getElementById('aiDiseasePreviewImg');
   const resEl = document.getElementById('aiDiseaseResult');
   if (wrap) wrap.style.display = 'flex';
+  if (frame) frame.classList.remove('scanning');
   if (img) img.src = URL.createObjectURL(file);
-  if (resEl) resEl.innerHTML = '<span style="color:#93c5fd;">ছবি নির্বাচন করা হয়েছে। এখন <b>"AI শনাক্ত করুন"</b> বাটনে ক্লিক করুন।</span>';
+  if (resEl) resEl.innerHTML = `<div style="color:#93c5fd;">📷 <b>${file.name}</b> নির্বাচন হয়েছে। এখন <b>"AI শনাক্ত করুন"</b> বাটনে ক্লিক করুন।</div>`;
 }
 
 async function runAIDiseaseScan() {
   const input = document.getElementById('diseaseImgInput');
-  const file = input && input.files && input.files[0];
-  if (!file) return alert('প্রথমে ধানের পাতার একটি ছবি নির্বাচন করুন।');
+  const file = selectedDiseaseFile || (input && input.files && input.files[0]);
+  if (!file) return alert('প্রথমে ধানের পাতার একটি ছবি নির্বাচন বা ড্রপ করুন।');
   const wrap = document.getElementById('aiDiseasePreviewWrap');
+  const frame = document.getElementById('aiScanFrame');
   const resEl = document.getElementById('aiDiseaseResult');
   if (wrap) wrap.style.display = 'flex';
-  if (resEl) resEl.innerHTML = '<span style="color:#fde047;">⏳ AI মডেল ছবি বিশ্লেষণ করছে...</span>';
+  if (frame) frame.classList.add('scanning');
+  if (resEl) resEl.innerHTML = '<span style="color:#fde047;">🔬 AI মডেল লেজার স্ক্যান ও রোগ বিশ্লেষণ করছে...</span>';
 
   try {
     const fd = new FormData();
@@ -6702,26 +6854,34 @@ async function runAIDiseaseScan() {
     fd.append('farmer_name', farmerName);
     const resp = await fetch('/api/detect-disease', { method: 'POST', body: fd });
     const data = await resp.json();
+    if (frame) frame.classList.remove('scanning');
     if (!data.success) {
       if (resEl) resEl.innerHTML = `<div style="color:#f87171;font-weight:700;">⚠️ ${data.error || 'শনাক্ত করা যায়নি'}</div>`;
       return;
     }
     const confPct = ((data.confidence || 0) * 100).toFixed(1);
+    const diseaseBn = data.disease_bn || data.disease;
     if (resEl) {
       resEl.innerHTML = `
-        <div style="font-weight:700;color:#4ade80;font-size:1rem;">✅ ${data.disease_bn || data.disease}</div>
-        <div style="color:#cbd5e1;font-size:0.84rem;margin:3px 0;">ইংরেজি নাম: <b>${data.disease}</b> • নিশ্চয়তা: <b>${confPct}%</b></div>
-        ${data.warning ? `<div style="color:#fbbf24;font-size:0.82rem;">⚠️ ${data.warning}</div>` : ''}
-        <div style="color:#e2e8f0;margin-top:4px;"><b>পরামর্শ:</b> ${(data.advice && data.advice.bn) || ''}</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <span style="font-weight:700;color:#4ade80;font-size:1.02rem;">✅ ${diseaseBn}</span>
+          <span class="ai-conf-pill">নিশ্চয়তা: ${confPct}%</span>
+        </div>
+        <div style="color:#cbd5e1;font-size:0.83rem;margin-bottom:4px;">সনাক্তকৃত শ্রেণি: <b>${data.disease}</b></div>
+        ${data.warning ? `<div style="color:#fbbf24;font-size:0.82rem;margin-bottom:4px;">⚠️ ${data.warning}</div>` : ''}
+        <div style="color:#e2e8f0;"><b>প্রতিকার:</b> ${(data.advice && data.advice.bn) || ''}</div>
       `;
     }
-    if (typeof triggerHealScan3D === 'function') {
+    if (typeof morphDisease3D === 'function') {
       const ck = (data.class_key || data.disease || '').toLowerCase();
-      if (ck.includes('blast') || ck.includes('panicle')) triggerHealScan3D('শীষ পচা রোগ');
-      else if (ck.includes('tungro') || ck.includes('rot') || ck.includes('blight')) triggerHealScan3D('গাছের গোড়া পচা');
-      else triggerHealScan3D('পাতার দাগ রোগ');
+      let mapped = diseaseBn;
+      if (ck.includes('blast') || ck.includes('panicle')) mapped = 'শীষ পচা রোগ';
+      else if (ck.includes('tungro') || ck.includes('rot') || ck.includes('blight')) mapped = 'গাছের গোড়া পচা';
+      else if (ck.includes('brown') || ck.includes('spot')) mapped = 'পাতার দাগ রোগ';
+      morphDisease3D(mapped, `AI নিশ্চয়তা: ${confPct}%`);
     }
   } catch (err) {
+    if (frame) frame.classList.remove('scanning');
     if (resEl) resEl.innerHTML = `<div style="color:#f87171;">❌ সার্ভার সংযোগ ত্রুটি: ${err.message}</div>`;
   }
 }
