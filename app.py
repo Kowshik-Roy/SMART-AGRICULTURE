@@ -272,17 +272,10 @@ def api_disease_history():
     return jsonify(api.get_disease_history())
 
 
-# --- 12. Gemini AI Agricultural Advisor & Vision ---
+# --- 12. Gemini AI Agricultural Advisor & Vision (.env Server-Side Key Only) ---
 @app.get("/api/gemini/status")
 def api_gemini_status():
     return jsonify(api.get_gemini_status())
-
-
-@app.post("/api/gemini/key")
-def api_gemini_save_key():
-    d = request.get_json(silent=True) or {}
-    res = api.save_gemini_api_key(d.get("api_key", ""))
-    return jsonify(res), (200 if res.get("success") else 400)
 
 
 @app.post("/api/gemini/ask")

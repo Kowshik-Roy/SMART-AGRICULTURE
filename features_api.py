@@ -459,28 +459,10 @@ class FeaturesBackend:
 
     def get_gemini_status(self):
         key = self._resolve_gemini_key()
-        masked = f"{key[:6]}...{key[-4:]}" if len(key) > 12 else ("***" if key else "")
         return {
             "configured": bool(key),
-            "masked": masked,
             "model": self.GEMINI_MODEL,
         }
-
-    def save_gemini_api_key(self, api_key):
-        clean_key = (api_key or "").strip()
-        if len(clean_key) < 20:
-            return {"success": False, "error": "সঠিক Gemini API Key দিন (কমপক্ষে ২০ অক্ষর)।"}
-
-        env_file = BASE_DIR / ".env"
-        lines = []
-        if env_file.exists():
-            with open(env_file, "r", encoding="utf-8") as f:
-                lines = [ln for ln in f.read().splitlines() if not ln.startswith("GEMINI_API_KEY=")]
-        lines.append(f"GEMINI_API_KEY={clean_key}")
-        with open(env_file, "w", encoding="utf-8") as f:
-            f.write("\n".join(lines) + "\n")
-        os.environ["GEMINI_API_KEY"] = clean_key
-        return {"success": True, "configured": True, "masked": f"{clean_key[:6]}...{clean_key[-4:]}"}
 
     def ask_gemini_advisor(self, question, context=None, previous_interaction_id=None):
         key = self._resolve_gemini_key()
@@ -488,7 +470,7 @@ class FeaturesBackend:
             return {
                 "success": False,
                 "needs_key": True,
-                "error": "GEMINI_API_KEY এখনো সেট করা হয়নি। নিচে আপনার Gemini API Key সেভ করুন।",
+                "error": "সার্ভারের .env ফাইলে GEMINI_API_KEY সেট করা নেই।",
             }
         q = (question or "").strip()
         if not q:
@@ -541,7 +523,7 @@ class FeaturesBackend:
             return {
                 "success": False,
                 "needs_key": True,
-                "error": "Gemini ভিশন ব্যবহারের জন্য GEMINI_API_KEY সেট করুন।",
+                "error": "সার্ভারের .env ফাইলে GEMINI_API_KEY সেট করা নেই।",
             }
         try:
             from google import genai

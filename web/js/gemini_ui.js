@@ -62,13 +62,9 @@
       <div class="gem-key-bar">
         <div>
           <span style="font-weight:700;color:${st.configured ? '#4ade80' : '#fde047'};">
-            ${st.configured ? `✅ API Key সংযুক্ত (${st.masked})` : '🔑 Gemini API Key এখনো সেট করা হয়নি'}
+            ${st.configured ? '✅ Gemini AI সার্ভার সক্রিয় (.env থেকে নিরাপদভাবে যুক্ত)' : '⚙️ সার্ভারের .env ফাইলে GEMINI_API_KEY যুক্ত করুন'}
           </span>
-          <div style="font-size:0.78rem;color:#94a3b8;">প্রেক্ষাপট: ${ctxSummary} • কী শুধুমাত্র আপনার লোকাল .env ফাইলে নিরাপদে সেভ হয়</div>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <input id="gemKeyInput" type="password" class="feat-input" placeholder="AIza... (আপনার Gemini API Key)" style="width:230px;padding:7px 10px;font-size:0.84rem;" />
-          <button class="btn-3d orange" style="padding:7px 12px;font-size:0.82rem;" onclick="saveGeminiKeyUI()">🔑 Key সেভ করুন</button>
+          <div style="font-size:0.78rem;color:#94a3b8;">প্রেক্ষাপট: ${ctxSummary} • API Key সম্পূর্ণ নিরাপদ ও সার্ভার-সাইডে সংরক্ষিত</div>
         </div>
       </div>
 
@@ -89,21 +85,6 @@
     if (prefillQuestion) {
       global.sendGeminiQuestion(prefillQuestion);
     }
-  };
-
-  global.saveGeminiKeyUI = async function () {
-    const inp = document.getElementById('gemKeyInput');
-    const apiKey = (inp?.value || '').trim();
-    if (!apiKey) return alert('অনুগ্রহ করে আপনার Gemini API Key লিখুন।');
-    const resp = await fetch('/api/gemini/key', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ api_key: apiKey })
-    });
-    const data = await resp.json();
-    if (!data.success) return alert(data.error || 'Key সেভ করা যায়নি।');
-    if (typeof speakBangla === 'function') speakBangla('জেমিনি এপিআই কী সফলভাবে সেভ হয়েছে।');
-    global.openGeminiAdvisorModal();
   };
 
   global.sendGeminiQuestion = async function (overrideText = '') {
@@ -175,12 +156,6 @@
       const data = await resp.json();
       document.getElementById('gemVisionWait')?.remove();
       if (!data.success) {
-        if (data.needs_key) {
-          if (confirm(`${data.error}\nএখনই Gemini API Key সেট করতে চান?`)) {
-            global.openGeminiAdvisorModal();
-          }
-          return;
-        }
         if (resEl) resEl.innerHTML += `<div style="color:#f87171;margin-top:6px;">⚠️ ${escapeHtml(data.error)}</div>`;
         return;
       }
