@@ -1,0 +1,14 @@
+[
+    {
+        "id": 1,
+        "date": "2026-12-05",
+        "machine": "ট্রাক্টর",
+        "days": 2,
+        "renter": "রহিম",
+        "contact": "01800000000",
+        "location": "বগুড়া",
+        "daily_rate": 1500,
+        "total_cost": 3000,
+        "status": "Active"
+    }
+]

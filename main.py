@@ -1126,6 +1126,18 @@ features_menu.add_command(label="👥 কৃষক ফোরাম", command=far
 features_menu.add_command(label="🏛️ সরকারি সুবিধা", command=government_schemes)
 features_menu.add_command(label="🩺 রোগ-বালাই", command=disease_diagnosis)
 
+def open_3d_dashboard():
+    """Launch the 3D Smart Farming Dashboard in a separate PyWebView process."""
+    import subprocess, sys
+    launcher = os.path.join(os.path.dirname(os.path.abspath(__file__)), "smart_farm_3d", "launcher.py")
+    if os.path.exists(launcher):
+        subprocess.Popen([sys.executable, launcher])
+    else:
+        messagebox.showerror("ত্রুটি", "smart_farm_3d/launcher.py খুঁজে পাওয়া যায়নি!")
+
+features_menu.add_separator()
+features_menu.add_command(label="🌾 ৩ডি খামার ড্যাশবোর্ড (3D View)", command=open_3d_dashboard)
+
 # Help মেনু
 help_menu = tk.Menu(menu_bar, tearoff=0)
 menu_bar.add_cascade(label="হেল্প", menu=help_menu)
