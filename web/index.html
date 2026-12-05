@@ -94,6 +94,7 @@
         <!-- Interactive 3D Smart Agricultural Hero Panorama -->
         <section class="hero-3d-section" id="sec-hero">
           <canvas id="hero-3d-canvas"></canvas>
+          <div class="hero-vignette" aria-hidden="true"></div>
 
           <!-- WebGL Unavailable 2D Fallback -->
           <div id="hero-2d-fallback" class="hero-2d-fallback" style="display:none;">
@@ -150,44 +151,44 @@
 
         <!-- 8 Live Dashboard Information Cards -->
         <section class="kpi-grid" id="sec-kpi">
-          <div class="kpi-card" onclick="openFeature('জমির ম্যাপিং')">
-            <div class="kpi-head"><span>মোট কৃষি জমি</span><i class="fa-solid fa-map-location-dot kpi-ico green"></i></div>
-            <div class="kpi-val" id="card-land-val">-- একর</div>
+          <div class="kpi-card accent-emerald" onclick="openFeature('জমির ম্যাপিং')">
+            <div class="kpi-head"><span>মোট কৃষি জমি</span><span class="kpi-ico-wrap emerald"><i class="fa-solid fa-map-location-dot"></i></span></div>
+            <div class="kpi-val" id="card-land-val">-- শতক</div>
             <div class="kpi-sub" id="card-land-sub">ডেটা লোড হচ্ছে...</div>
           </div>
-          <div class="kpi-card" onclick="openFeature('রোগ-বালাই')">
-            <div class="kpi-head"><span>ফসলের স্বাস্থ্য</span><i class="fa-solid fa-heart-pulse kpi-ico emerald"></i></div>
+          <div class="kpi-card accent-green" onclick="openFeature('রোগ-বালাই')">
+            <div class="kpi-head"><span>ফসলের স্বাস্থ্য</span><span class="kpi-ico-wrap green"><i class="fa-solid fa-heart-pulse"></i></span></div>
             <div class="kpi-val" id="card-health-val">৯২%</div>
             <div class="kpi-sub" id="card-health-sub">ডেটাবেস মনিটরিং সক্রিয়</div>
           </div>
-          <div class="kpi-card" onclick="showWeather()">
-            <div class="kpi-head"><span>বর্তমান আবহাওয়া</span><i class="fa-solid fa-cloud-sun kpi-ico sky"></i></div>
+          <div class="kpi-card accent-cyan" onclick="showWeather()">
+            <div class="kpi-head"><span>বর্তমান আবহাওয়া</span><span class="kpi-ico-wrap cyan"><i class="fa-solid fa-cloud-sun"></i></span></div>
             <div class="kpi-val" id="card-weather-val">২৮°C</div>
             <div class="kpi-sub" id="card-weather-sub">আংশিক মেঘলা</div>
           </div>
-          <div class="kpi-card" onclick="showMarketPrices()">
-            <div class="kpi-head"><span>আজকের বাজার দর</span><i class="fa-solid fa-coins kpi-ico gold"></i></div>
-            <div class="kpi-val" id="card-market-val" style="font-size:1.18rem;">১৮০০-২০০০ ৳/মণ</div>
+          <div class="kpi-card accent-gold" onclick="showMarketPrices()">
+            <div class="kpi-head"><span>আজকের বাজার দর</span><span class="kpi-ico-wrap gold"><i class="fa-solid fa-coins"></i></span></div>
+            <div class="kpi-val" id="card-market-val" style="font-size:1.15rem;">১৮০০-২০০০ ৳/মণ</div>
             <div class="kpi-sub" id="card-market-sub">ধান, গম, ভুট্টা ও সবজি</div>
           </div>
-          <div class="kpi-card" onclick="openFeature('উৎপাদন ট্র্যাকিং')">
-            <div class="kpi-head"><span>মোট ফসল উৎপাদন</span><i class="fa-solid fa-wheat-awn kpi-ico lime"></i></div>
+          <div class="kpi-card accent-emerald" onclick="openFeature('উৎপাদন ট্র্যাকিং')">
+            <div class="kpi-head"><span>মোট ফসল উৎপাদন</span><span class="kpi-ico-wrap emerald"><i class="fa-solid fa-wheat-awn"></i></span></div>
             <div class="kpi-val" id="card-prod-val">-- কেজি</div>
             <div class="kpi-sub" id="card-prod-sub">উৎপাদন রেকর্ড</div>
           </div>
-          <div class="kpi-card" onclick="openFeature('সার ক্যালকুলেটর')">
-            <div class="kpi-head"><span>সার ক্যালকুলেটর</span><i class="fa-solid fa-flask kpi-ico cyan"></i></div>
+          <div class="kpi-card accent-cyan" onclick="openFeature('সার ক্যালকুলেটর')">
+            <div class="kpi-head"><span>সার ক্যালকুলেটর</span><span class="kpi-ico-wrap cyan"><i class="fa-solid fa-flask"></i></span></div>
             <div class="kpi-val">NPK</div>
             <div class="kpi-sub">ইউরিয়া, টিএসপি ও এমওপি হিসাব</div>
           </div>
-          <div class="kpi-card">
-            <div class="kpi-head"><span>সেচ ব্যবস্থাপনা</span><i class="fa-solid fa-droplet kpi-ico sky"></i></div>
-            <div class="kpi-val" id="card-irrig-moisture" style="font-size:1.18rem;">আর্দ্রতা: ৬৪%</div>
+          <div class="kpi-card accent-cyan">
+            <div class="kpi-head"><span>সেচ ব্যবস্থাপনা</span><span class="kpi-ico-wrap cyan"><i class="fa-solid fa-droplet"></i></span></div>
+            <div class="kpi-val" id="card-irrig-moisture" style="font-size:1.15rem;">আর্দ্রতা: ৬৪%</div>
             <div class="kpi-sub" id="card-irrigation-status">🟢 পাম্প চালু</div>
             <button id="card-irrigation-toggle" class="ctrl-pill active" style="margin-top:8px;width:100%;" onclick="event.stopPropagation(); if(window.HeroFarm3D) HeroFarm3D.toggleIrrigation()">⏸️ সেচ বন্ধ করুন</button>
           </div>
-          <div class="kpi-card" onclick="showProfitCalc()">
-            <div class="kpi-head"><span>লাভ-ক্ষতি বিশ্লেষণ</span><i class="fa-solid fa-sack-dollar kpi-ico gold"></i></div>
+          <div class="kpi-card accent-gold" onclick="showProfitCalc()">
+            <div class="kpi-head"><span>লাভ-ক্ষতি বিশ্লেষণ</span><span class="kpi-ico-wrap gold"><i class="fa-solid fa-sack-dollar"></i></span></div>
             <div class="kpi-val">+৪৮%</div>
             <div class="kpi-sub">আয় ও ব্যয় ক্যালকুলেটর খুলুন</div>
           </div>

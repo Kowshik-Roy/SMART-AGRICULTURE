@@ -412,10 +412,42 @@
     farmhouse.add(houseWall, tinRoof, houseWin);
     scene.add(farmhouse);
 
-    // --- Surrounding Village Trees (Low-poly instanced/grouped for high FPS) ---
+    // --- Zero-Cost Baked Ground Contact Shadows (High FPS on Intel HD 620 even when real-time shadows are off) ---
+    function createSoftContactShadowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+      grad.addColorStop(0, 'rgba(2, 10, 5, 0.58)');
+      grad.addColorStop(0.55, 'rgba(2, 10, 5, 0.24)');
+      grad.addColorStop(1, 'rgba(2, 10, 5, 0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+    const bakedShadowMat = new THREE.MeshBasicMaterial({
+      map: createSoftContactShadowTexture(),
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.72
+    });
+    function addContactShadow(x, z, sx, sz) {
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), bakedShadowMat);
+      s.rotation.x = -Math.PI / 2;
+      s.position.set(x, 0.03, z);
+      scene.add(s);
+      return s;
+    }
+    addContactShadow(-5.8, -4.2, 4.6, 3.6); // Farmhouse
+    addContactShadow(0.0, -3.8, 4.9, 3.8);  // Greenhouse
+    addContactShadow(-1.6, 1.15, 1.35, 1.35); // Farmer
+
+    // --- Surrounding Village Trees (Low-poly grouped + baked shadows + subtle breeze sway) ---
     const treePositions = [[-9.5, -6.5], [-8.8, 1.8], [9.2, -6.2], [9.5, 4.8], [-2.5, -7.8], [3.5, -7.5], [-9.2, 8.2]];
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.92 });
     const foliageMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.72 });
+    const treeCrowns = [];
     treePositions.forEach(([tx, tz], i) => {
       const tr = new THREE.Group();
       tr.position.set(tx, 0, tz);
@@ -427,6 +459,8 @@
       crown.castShadow = profile.shadows;
       tr.add(trunk, crown);
       scene.add(tr);
+      addContactShadow(tx, tz, 2.3, 2.3);
+      treeCrowns.push({ mesh: crown, phase: i * 1.3 });
     });
 
     // --- Smart Farmer Character with Glowing Tablet ---
@@ -790,6 +824,12 @@
           }
         }
         rainPoints.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // 7. Gentle non-cartoon tree canopy breeze
+      for (let i = 0; i < treeCrowns.length; i++) {
+        const tc = treeCrowns[i];
+        tc.mesh.rotation.z = Math.sin(t * 0.85 * windStrength + tc.phase) * 0.028 * motionScale;
       }
 
       if (controls) controls.update();

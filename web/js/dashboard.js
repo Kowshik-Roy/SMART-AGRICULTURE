@@ -12,6 +12,25 @@
     if (el) el.textContent = text;
   }
 
+  function animateStatValue(id, targetNum, formatter) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const end = Number(targetNum) || 0;
+    if (global.SmartFarmPerf && global.SmartFarmPerf.isReducedMotion()) {
+      el.textContent = formatter(end);
+      return;
+    }
+    const startTime = performance.now();
+    const duration = 650;
+    function step(now) {
+      const p = Math.min(1, (now - startTime) / duration);
+      const ease = 1 - Math.pow(1 - p, 3);
+      el.textContent = formatter(end * ease);
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
   function showHeroInteractPopup(meta) {
     const box = document.getElementById('hero-object-toast');
     if (!box || !meta) return;
@@ -162,15 +181,15 @@
         badge.style.display = remCount > 0 ? 'inline-flex' : 'none';
       }
 
-      // 8 Glassmorphism Dashboard Cards
+      // 8 Glassmorphism Dashboard Cards (with smooth count-up micro-interactions)
       if (data.land) {
         const dec = data.land.total_area || 0;
         const acre = (dec / 100).toFixed(2);
-        setText('card-land-val', `${dec} শতক (${acre} একর)`);
+        animateStatValue('card-land-val', dec, (v) => `${Math.round(v * 10) / 10} শতক (${acre} একর)`);
         setText('card-land-sub', `${data.land.total_plots}টি জমি নিবন্ধিত`);
       }
       if (data.crop_health) {
-        setText('card-health-val', `${data.crop_health.score}%`);
+        animateStatValue('card-health-val', data.crop_health.score, (v) => `${Math.round(v)}%`);
         setText('card-health-sub', `${data.crop_health.status} • ${data.crop_health.db_recommendations}টি ডেটাবেস তথ্য`);
       }
       if (data.weather) {
