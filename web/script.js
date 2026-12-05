@@ -6568,7 +6568,10 @@ async function getCropSuggestions() {
   openModal('🌾 ফসলের পরামর্শ', `
     ${cropStageControlsHtml('if(setExplorerCrop3D) setExplorerCrop3D')}
     <canvas id="suggest-3d-canvas" class="mini-3d-stage"></canvas>
-    <p style="font-size:0.82rem;color:#93c5fd;margin-bottom:8px;">💡 তালিকার যেকোনো ফসলে ক্লিক করলে 3D প্লটে সেই ফসল ও বৃদ্ধির ধাপ দেখা যাবে।</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <p style="font-size:0.82rem;color:#93c5fd;margin:0;">💡 তালিকার যেকোনো ফসলে ক্লিক করলে 3D প্লটে সেই ফসল দেখা যাবে।</p>
+      <button class="ctrl-pill active" onclick="if(window.speakBangla) speakBangla('প্রস্তাবিত ফসল: ${crops.map(c=>c.name).join(', ')}। সার: ${data.fertilizer}। সেচ: ${data.watering}')">🔊 বাংলায় শুনুন</button>
+    </div>
     <ul style="padding-left:18px;">${list}</ul>
     <p style="margin-top:12px;"><b>সার:</b> ${data.fertilizer}</p>
     <p><b>সেচ:</b> ${data.watering}</p>
@@ -6591,6 +6594,7 @@ async function showWeather() {
       <div class="stat-box-3d"><div class="val">${w.windSpeed}</div><div class="lbl">বাতাসের গতি</div></div>
     </div>
     <p><b>অবস্থা:</b> ${w.condition} | <b>পূর্বাভাস:</b> ${w.forecast} | <b>বায়ুচাপ:</b> ${w.pressure}</p>
+    <button class="ctrl-pill active" style="margin-top:8px;" onclick="if(window.speakBangla) speakBangla('আজকের তাপমাত্রা ${w.temp}, আবহাওয়া ${w.condition}, আর্দ্রতা ${w.humidity}। পূর্বাভাস: ${w.forecast}')">🔊 আবহাওয়া শুনুন</button>
   `);
   render3DWeatherDiorama('weather-3d-canvas', w);
 }
@@ -6870,6 +6874,7 @@ async function runAIDiseaseScan() {
         <div style="color:#cbd5e1;font-size:0.83rem;margin-bottom:4px;">সনাক্তকৃত শ্রেণি: <b>${data.disease}</b></div>
         ${data.warning ? `<div style="color:#fbbf24;font-size:0.82rem;margin-bottom:4px;">⚠️ ${data.warning}</div>` : ''}
         <div style="color:#e2e8f0;"><b>প্রতিকার:</b> ${(data.advice && data.advice.bn) || ''}</div>
+        <button class="ctrl-pill active" style="margin-top:6px;" onclick="if(window.speakBangla) speakBangla('${diseaseBn}। নিশ্চয়তা ${confPct} শতাংশ। প্রতিকার: ${((data.advice && data.advice.bn) || '').replace(/'/g, '')}')">🔊 পরামর্শ শুনুন</button>
       `;
     }
     if (typeof morphDisease3D === 'function') {

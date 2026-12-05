@@ -756,6 +756,7 @@ body {
 }
 
 .card-3d {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -763,11 +764,30 @@ body {
   background: linear-gradient(160deg, rgba(11, 38, 25, 0.78), rgba(5, 22, 14, 0.86));
   border: 1px solid rgba(74, 222, 128, 0.2);
   border-radius: 18px;
-  padding: 20px 18px;
+  padding: 22px 18px 18px;
   text-align: center;
   cursor: pointer;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 12px 24px rgba(0, 0, 0, 0.3);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.card-badge-tag {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(74, 222, 128, 0.28);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.card-badge-tag.gold {
+  color: #fde047;
+  background: rgba(250, 204, 21, 0.14);
+  border-color: rgba(250, 204, 21, 0.38);
 }
 
 .card-3d:hover {
@@ -803,15 +823,18 @@ body {
   width: 100%;
   padding: 8px 18px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #06281b;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.24), rgba(16, 185, 129, 0.3));
+  border: 1px solid rgba(74, 222, 128, 0.42);
+  color: #f0fdf4;
   font-weight: 700;
   font-size: 0.84rem;
-  transition: background 0.2s ease, transform 0.18s ease;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.18s ease;
 }
 
 .card-3d:hover .open-pill {
-  background: #4ade80;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #ffffff;
+  border-color: #fde047;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -934,6 +957,97 @@ body {
 
 #disease-3d-canvas {
   height: 325px;
+}
+
+/* Voice Assistant, Helpline Bar & Printable Krishi Card */
+.voice-mic-btn {
+  background: rgba(34, 197, 94, 0.22);
+  border: 1px solid rgba(74, 222, 128, 0.4);
+  color: #4ade80;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.voice-mic-btn:hover {
+  background: #22c55e;
+  color: #fff;
+  transform: scale(1.08);
+}
+
+.helpline-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: linear-gradient(90deg, rgba(22, 101, 52, 0.42), rgba(14, 58, 38, 0.65));
+  border: 1px solid rgba(250, 204, 21, 0.32);
+  border-radius: 16px;
+  padding: 12px 18px;
+  margin-bottom: 20px;
+  font-size: 0.88rem;
+  color: #e2e8f0;
+}
+
+.helpline-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.helpline-tag {
+  background: rgba(250, 204, 21, 0.18);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde047;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.krishi-card-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.72), rgba(20, 83, 45, 0.85));
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  border-radius: 16px;
+  padding: 14px 18px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+}
+
+.voice-toast {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  z-index: 200;
+  background: rgba(4, 20, 13, 0.95);
+  border: 1px solid #4ade80;
+  color: #f0fdf4;
+  padding: 12px 18px;
+  border-radius: 14px;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+  font-size: 0.88rem;
+  max-width: 360px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.voice-toast.show {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* Modal & Feature Table/Stage Components */

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261205c" />
+  <link rel="stylesheet" href="styles.css?v=20261205d" />
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -36,6 +36,7 @@
         <a class="nav-item" onclick="showMarketPrices()"><i class="fa-solid fa-scale-balanced"></i> <span>বাজার দর</span></a>
         <a class="nav-item" onclick="showProfitCalc()"><i class="fa-solid fa-chart-pie"></i> <span>ফসলের লাভ-ক্ষতি</span></a>
         <a class="nav-item" onclick="openFeature('রোগ-বালাই')"><i class="fa-solid fa-microscope"></i> <span>AI রোগ শনাক্তকরণ</span></a>
+        <a class="nav-item" onclick="openKrishiCalendarModal()"><i class="fa-solid fa-calendar-days"></i> <span>ফসল পঞ্জিকা ও ভয়েস</span></a>
         <a class="nav-item" onclick="navToSection('sec-analytics', this)"><i class="fa-solid fa-lightbulb"></i> <span>স্মার্ট পরামর্শ ও চার্ট</span></a>
         <a class="nav-item" onclick="openNotificationsModal()"><i class="fa-solid fa-bell"></i> <span>বিজ্ঞপ্তি ও অনুস্মারক</span></a>
         <a class="nav-item" onclick="openSettingsModal()"><i class="fa-solid fa-sliders"></i> <span>গ্রাফিক্স ও সেটিংস</span></a>
@@ -72,6 +73,9 @@
         <div class="topbar-search">
           <i class="fa-solid fa-magnifying-glass"></i>
           <input type="text" id="topQuickSearch" placeholder="ফসল খুঁজুন (ধান, গম, ভুট্টা, আলু...)" onkeydown="if(event.key==='Enter'){document.getElementById('cropSearchInput').value=this.value;searchCrop();}" />
+          <button type="button" class="voice-mic-btn" onclick="startVoiceCommand()" title="বাংলায় কথা বলে খুঁজুন">
+            <i class="fa-solid fa-microphone"></i>
+          </button>
         </div>
 
         <div class="topbar-actions">
@@ -287,75 +291,105 @@
           </div>
         </section>
 
-        <!-- 10 Modular Farming Features -->
+        <!-- Live Farmer Helpline & Audio Tips Strip -->
+        <section class="helpline-strip">
+          <div class="helpline-info">
+            <span class="helpline-tag">📞 কৃষি কল সেন্টার: ১৬১২৩</span>
+            <span>আজকের পরামর্শ: বোরো ও আমন মৌসুমে সুষম NPK সার ও পরিমিত সেচ ব্যবহার করুন — যেকোনো রোগে ছবি তুলে AI স্ক্যান করুন।</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="ctrl-pill active" onclick="speakBangla('কৃষি কল সেন্টার ১৬১২৩। আজকের পরামর্শ: বোরো ও আমন মৌসুমে সুষম সার ও পরিমিত সেচ ব্যবহার করুন। পাতায় দাগ দেখলে এআই স্ক্যানারে ছবি দিন।')">🔊 পরামর্শ শুনুন</button>
+            <button class="ctrl-pill" onclick="startVoiceCommand()">🎙️ কথা বলে খুঁজুন</button>
+          </div>
+        </section>
+
+        <!-- 12 Symmetrical Modular Farming Features -->
         <section class="glass-panel" id="sec-modules">
-          <div class="section-header"><i class="fa-solid fa-layer-group"></i> স্মার্ট কৃষি মডিউলসমূহ (১০টি পূর্ণাঙ্গ সেবা)</div>
+          <div class="section-header"><i class="fa-solid fa-layer-group"></i> স্মার্ট কৃষি মডিউলসমূহ (১২টি পূর্ণাঙ্গ সেবা)</div>
           <div class="features-grid" id="featuresGrid">
             <div class="card-3d" onclick="openFeature('উৎপাদন ট্র্যাকিং')">
+              <span class="card-badge-tag">লাইভ ট্র্যাক</span>
               <div class="card-icon">🌱</div>
               <h3>উৎপাদন ট্র্যাকিং</h3>
               <p>ফসলের উৎপাদন, জমি এবং ফলন ট্র্যাক করুন</p>
               <span class="open-pill">▶ খুলুন</span>
             </div>
             <div class="card-3d" onclick="openFeature('কৃষক প্রোফাইল')">
+              <span class="card-badge-tag">স্মার্ট কার্ড</span>
               <div class="card-icon">👨‍🌾</div>
               <h3>কৃষক প্রোফাইল</h3>
               <p>কৃষকের তথ্য ও জমির বিবরণ সেভ করুন</p>
               <span class="open-pill">▶ খুলুন</span>
             </div>
             <div class="card-3d" onclick="openFeature('জমির ম্যাপিং')">
+              <span class="card-badge-tag">৩ডি প্লট</span>
               <div class="card-icon">🗺️</div>
               <h3>জমির ম্যাপিং</h3>
               <p>জমির সীমানা ও অবস্থান সংরক্ষণ করুন</p>
               <span class="open-pill">▶ খুলুন</span>
             </div>
             <div class="card-3d" onclick="openFeature('সার ক্যালকুলেটর')">
+              <span class="card-badge-tag">NPK হিসাব</span>
               <div class="card-icon">🧪</div>
               <h3>সার ক্যালকুলেটর</h3>
               <p>ফসল অনুযায়ী সঠিক সার পরিমাণ দেখুন</p>
               <span class="open-pill">▶ খুলুন</span>
             </div>
             <div class="card-3d" onclick="openFeature('যন্ত্রপাতি ভাড়া')">
+              <span class="card-badge-tag">বুকিং</span>
               <div class="card-icon">🚜</div>
               <h3>যন্ত্রপাতি ভাড়া</h3>
               <p>ট্রাক্টর ও সরঞ্জাম দ্রুত ভাড়া নিন</p>
               <span class="open-pill">▶ খুলুন</span>
             </div>
             <div class="card-3d" onclick="openFeature('বীজ ডিরেক্টরি')">
+              <span class="card-badge-tag">উফশী জাত</span>
               <div class="card-icon">🌾</div>
               <h3>বীজ ডিরেক্টরি</h3>
               <p>সর্বোত্তম বীজ ও সরবরাহকারী খুঁজুন</p>
               <span class="open-pill">▶ খুলুন</span>
             </div>
             <div class="card-3d" onclick="openFeature('ঋণ চেকার')">
+              <span class="card-badge-tag">৪% সুদ</span>
               <div class="card-icon">💳</div>
               <h3>ঋণ চেকার</h3>
               <p>আপনার ঋণ যোগ্যতা দ্রুত যাচাই করুন</p>
               <span class="open-pill">▶ খুলুন</span>
             </div>
             <div class="card-3d" onclick="openFeature('ফসল রোটেশন')">
+              <span class="card-badge-tag">মাটি রক্ষা</span>
               <div class="card-icon">🔄</div>
               <h3>ফসল রোটেশন</h3>
               <p>মাটির স্বাস্থ্য হিসেবে ফসলের চক্র পরিকল্পনা করুন</p>
               <span class="open-pill">▶ খুলুন</span>
             </div>
             <div class="card-3d" onclick="openFeature('ভিডিও লাইব্রেরি')">
+              <span class="card-badge-tag">টিউটোরিয়াল</span>
               <div class="card-icon">🎬</div>
               <h3>ভিডিও লাইব্রেরি</h3>
               <p>চাষাবাদের ভিডিও টিউটোরিয়াল দেখুন</p>
               <span class="open-pill">▶ খুলুন</span>
             </div>
             <div class="card-3d" onclick="openFeature('রিপোর্ট এক্সপোর্ট')">
+              <span class="card-badge-tag">.TXT এক্সপোর্ট</span>
               <div class="card-icon">📤</div>
               <h3>রিপোর্ট এক্সপোর্ট</h3>
               <p>রিপোর্ট তৈরি করে নিরাপদে এক্সপোর্ট করুন</p>
               <span class="open-pill">▶ খুলুন</span>
             </div>
             <div class="card-3d" onclick="openFeature('রোগ-বালাই')">
+              <span class="card-badge-tag gold">ONNX AI</span>
               <div class="card-icon">🔬</div>
               <h3>AI রোগ শনাক্তকরণ</h3>
               <p>ধানের পাতার ছবি দিয়ে ONNX AI রোগ ও চিকিৎসা জানুন</p>
               <span class="open-pill">▶ স্ক্যান করুন</span>
+            </div>
+            <div class="card-3d" onclick="openKrishiCalendarModal()">
+              <span class="card-badge-tag gold">ভয়েস ও পঞ্জিকা</span>
+              <div class="card-icon">🗓️</div>
+              <h3>ফসল পঞ্জিকা ও ভয়েস</h3>
+              <p>মৌসুমি ক্যালেন্ডার, বাংলা ভয়েস ও ডিজিটাল কৃষক কার্ড</p>
+              <span class="open-pill">▶ দেখুন ও শুনুন</span>
             </div>
           </div>
         </section>
@@ -374,9 +408,10 @@
     </div>
   </div>
 
-  <script src="js/perf.js?v=20261205c"></script>
-  <script src="js/hero3d.js?v=20261205c"></script>
-  <script src="script.js?v=20261205c"></script>
-  <script src="js/dashboard.js?v=20261205c"></script>
+  <script src="js/perf.js?v=20261205d"></script>
+  <script src="js/hero3d.js?v=20261205d"></script>
+  <script src="script.js?v=20261205d"></script>
+  <script src="js/voice_calendar.js?v=20261205d"></script>
+  <script src="js/dashboard.js?v=20261205d"></script>
 </body>
 </html>
