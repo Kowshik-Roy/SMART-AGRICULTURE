@@ -7,7 +7,7 @@ SQLite (`farming.db`), JSON datasets, and existing `feature_1..feature_10` busin
 """
 
 from pathlib import Path
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_from_directory, stream_with_context
 from main_webview import CropAssistantAPI
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -284,9 +284,22 @@ def api_gemini_ask():
     res = api.ask_gemini_advisor(
         d.get("question", ""),
         context=d.get("context") or {},
+        history=d.get("history") or [],
         previous_interaction_id=d.get("previous_interaction_id"),
     )
     return jsonify(res), (200 if res.get("success") else 400)
+
+
+@app.post("/api/gemini/ask-stream")
+def api_gemini_ask_stream():
+    d = request.get_json(silent=True) or {}
+    gen = api.stream_gemini_advisor(
+        d.get("question", ""),
+        context=d.get("context") or {},
+        history=d.get("history") or [],
+        previous_interaction_id=d.get("previous_interaction_id"),
+    )
+    return Response(stream_with_context(gen), mimetype="application/x-ndjson")
 
 
 @app.post("/api/gemini/vision")

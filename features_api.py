@@ -448,14 +448,23 @@ class FeaturesBackend:
             ]
         }
 
-    # --- 12. Gemini AI Agricultural Advisor (google-genai + gemini-3.8-flash) ---
-    GEMINI_MODEL = "gemini-3.8-flash"
+    # --- 12. Gemini AI Agricultural Advisor (google-genai + gemini-3.5-flash-lite via fast models API) ---
+    GEMINI_MODEL = "gemini-3.5-flash-lite"
+    _gemini_client = None
+    _gemini_client_key = None
 
     def _resolve_gemini_key(self):
         env_file = BASE_DIR / ".env"
         if env_file.exists():
             load_dotenv(env_file, override=True)
         return (os.environ.get("GEMINI_API_KEY") or "").strip()
+
+    def _get_gemini_client(self, key):
+        from google import genai
+        if FeaturesBackend._gemini_client is None or FeaturesBackend._gemini_client_key != key:
+            FeaturesBackend._gemini_client = genai.Client(api_key=key)
+            FeaturesBackend._gemini_client_key = key
+        return FeaturesBackend._gemini_client
 
     def get_gemini_status(self):
         key = self._resolve_gemini_key()
@@ -464,18 +473,7 @@ class FeaturesBackend:
             "model": self.GEMINI_MODEL,
         }
 
-    def ask_gemini_advisor(self, question, context=None, previous_interaction_id=None):
-        key = self._resolve_gemini_key()
-        if not key:
-            return {
-                "success": False,
-                "needs_key": True,
-                "error": "সার্ভারের .env ফাইলে GEMINI_API_KEY সেট করা নেই।",
-            }
-        q = (question or "").strip()
-        if not q:
-            return {"success": False, "error": "অনুগ্রহ করে আপনার কৃষি প্রশ্ন লিখুন।"}
-
+    def _build_gemini_prompt(self, question, context=None, history=None):
         ctx = context or {}
         ctx_parts = []
         if ctx.get("division"):
@@ -487,35 +485,80 @@ class FeaturesBackend:
         if ctx.get("season"):
             ctx_parts.append(f"মৌসুম: {ctx['season']}")
         ctx_str = " | ".join(ctx_parts) if ctx_parts else "বাংলাদেশ সাধারণ কৃষি অঞ্চল"
-
         sys_inst = (
             "তুমি বাংলাদেশের একজন অভিজ্ঞ কৃষিবিজ্ঞানী ও স্মার্ট ফার্মিং সহায়ক। "
-            "সর্বদা সহজ, স্পষ্ট, বাস্তবসম্মত ও কৃষক-বান্ধব বাংলায় উত্তর দাও। "
-            "বাংলাদেশ কৃষি গবেষণা ইনস্টিটিউট (BARI) ও বাংলাদেশ ধান গবেষণা ইনস্টিটিউট (BRRI)-এর "
-            "নিয়ম অনুসারে ফসল, সার (বিঘা/হেক্টর), সেচ ও রোগ-বালাই প্রতিকার বলো। "
-            "জরুরি প্রয়োজনে কৃষি কল সেন্টার ১৬১২৩ উল্লেখ করতে পারো।"
+            "সহজ, স্পষ্ট ও কৃষক-বান্ধব বাংলায় সংক্ষেপে (৩-৫টি বুলেট পয়েন্টে) সরাসরি উত্তর দাও। "
+            "BARI/BRRI নিয়ম মেনে ফসল, সার (বিঘা/শতক), সেচ ও প্রতিকার বলো; জরুরি হেল্পলাইন ১৬১২৩।"
         )
-        full_prompt = f"কৃষকের অবস্থান ও পরিবেশ: {ctx_str}\nপ্রশ্ন: {q}"
+        prompt = f"কৃষকের অবস্থান ও পরিবেশ: {ctx_str}\nপ্রশ্ন: {question.strip()}"
+        from google.genai import types
+        contents = []
+        for turn in (history or [])[-4:]:
+            role = "model" if turn.get("role") == "bot" else "user"
+            txt = (turn.get("text") or "").strip()
+            if txt:
+                contents.append(types.Content(role=role, parts=[types.Part.from_text(text=txt)]))
+        contents.append(types.Content(role="user", parts=[types.Part.from_text(text=prompt)]))
+        cfg = types.GenerateContentConfig(
+            system_instruction=sys_inst,
+            thinking_config=types.ThinkingConfig(thinking_level="minimal"),
+            max_output_tokens=380,
+        )
+        return contents, cfg
 
-        try:
-            from google import genai
-            client = genai.Client(api_key=key)
-            kwargs = {
-                "model": self.GEMINI_MODEL,
-                "input": full_prompt,
-                "system_instruction": sys_inst,
+    def ask_gemini_advisor(self, question, context=None, history=None, previous_interaction_id=None):
+        key = self._resolve_gemini_key()
+        if not key:
+            return {
+                "success": False,
+                "needs_key": True,
+                "error": "সার্ভারের .env ফাইলে GEMINI_API_KEY সেট করা নেই।",
             }
-            if previous_interaction_id:
-                kwargs["previous_interaction_id"] = previous_interaction_id
-            interaction = client.interactions.create(**kwargs)
+        q = (question or "").strip()
+        if not q:
+            return {"success": False, "error": "অনুগ্রহ করে আপনার কৃষি প্রশ্ন লিখুন।"}
+
+        contents, cfg = self._build_gemini_prompt(q, context, history=history)
+        try:
+            client = self._get_gemini_client(key)
+            resp = client.models.generate_content(
+                model=self.GEMINI_MODEL,
+                contents=contents,
+                config=cfg,
+            )
             return {
                 "success": True,
-                "answer": interaction.output_text or "উত্তর তৈরি করা যায়নি।",
-                "interaction_id": getattr(interaction, "id", None),
+                "answer": (getattr(resp, "text", None) or "").strip() or "উত্তর তৈরি করা যায়নি।",
                 "model": self.GEMINI_MODEL,
             }
         except Exception as e:
             return {"success": False, "error": f"Gemini API ত্রুটি: {str(e)}"}
+
+    def stream_gemini_advisor(self, question, context=None, history=None, previous_interaction_id=None):
+        import json as _json
+        key = self._resolve_gemini_key()
+        if not key:
+            yield _json.dumps({"error": "সার্ভারের .env ফাইলে GEMINI_API_KEY সেট করা নেই।", "needs_key": True}, ensure_ascii=False) + "\n"
+            return
+        q = (question or "").strip()
+        if not q:
+            yield _json.dumps({"error": "অনুগ্রহ করে আপনার কৃষি প্রশ্ন লিখুন।"}, ensure_ascii=False) + "\n"
+            return
+
+        contents, cfg = self._build_gemini_prompt(q, context, history=history)
+        try:
+            client = self._get_gemini_client(key)
+            for chunk in client.models.generate_content_stream(
+                model=self.GEMINI_MODEL,
+                contents=contents,
+                config=cfg,
+            ):
+                txt = getattr(chunk, "text", None) or ""
+                if txt:
+                    yield _json.dumps({"delta": txt}, ensure_ascii=False) + "\n"
+            yield _json.dumps({"done": True, "model": self.GEMINI_MODEL}, ensure_ascii=False) + "\n"
+        except Exception as e:
+            yield _json.dumps({"error": f"Gemini API ত্রুটি: {str(e)}"}, ensure_ascii=False) + "\n"
 
     def analyze_leaf_with_gemini(self, file_bytes, mime_type="image/jpeg", note=""):
         key = self._resolve_gemini_key()
@@ -526,9 +569,8 @@ class FeaturesBackend:
                 "error": "সার্ভারের .env ফাইলে GEMINI_API_KEY সেট করা নেই।",
             }
         try:
-            from google import genai
-            client = genai.Client(api_key=key)
-            b64_img = base64.b64encode(file_bytes).decode("utf-8")
+            from google.genai import types
+            client = self._get_gemini_client(key)
             prompt = (
                 "এই ফসল বা পাতার ছবিটি পরীক্ষা করে বাংলায় সংক্ষেপে লেখো:\n"
                 "১) ফসল ও সম্ভাব্য রোগ বা পোকামাকড়ের নাম\n"
@@ -536,17 +578,21 @@ class FeaturesBackend:
                 "৩) কার্যকর প্রতিকার ও জৈব/রাসায়নিক ব্যবস্থাপনা\n"
                 + (f"কৃষকের নোট: {note}" if note else "")
             )
-            interaction = client.interactions.create(
+            resp = client.models.generate_content(
                 model=self.GEMINI_MODEL,
-                input=[
-                    {"type": "text", "text": prompt},
-                    {"type": "image", "data": b64_img, "mime_type": mime_type or "image/jpeg"},
+                contents=[
+                    types.Part.from_bytes(data=file_bytes, mime_type=mime_type or "image/jpeg"),
+                    prompt,
                 ],
-                system_instruction="তুমি বাংলাদেশের কৃষি রোগ-বালাই বিশেষজ্ঞ। বাংলায় স্পষ্ট ও নিরাপদ পরামর্শ দাও।",
+                config=types.GenerateContentConfig(
+                    system_instruction="তুমি বাংলাদেশের কৃষি রোগ-বালাই বিশেষজ্ঞ। বাংলায় সংক্ষেপে স্পষ্ট পরামর্শ দাও।",
+                    thinking_config=types.ThinkingConfig(thinking_level="minimal"),
+                    max_output_tokens=350,
+                ),
             )
             return {
                 "success": True,
-                "analysis": interaction.output_text or "",
+                "analysis": (getattr(resp, "text", None) or "").strip(),
                 "model": self.GEMINI_MODEL,
             }
         except Exception as e:

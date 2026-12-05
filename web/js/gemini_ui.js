@@ -1,5 +1,5 @@
 // =========================================================================
-// Smart Farming Bangladesh - Gemini 3.8 Flash AI Agricultural Advisor UI
+// Smart Farming Bangladesh - Gemini 3.5 Flash-Lite AI Agricultural Advisor UI
 // Connects Crop Planning, Soil/Season Context, Multi-turn Chat & Leaf Vision
 // =========================================================================
 (function (global) {
@@ -37,7 +37,7 @@
       return `
         <div class="gem-msg bot">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <b style="color:#4ade80;">🤖 Gemini কৃষিবিদ (${m.model || 'gemini-3.8-flash'})</b>
+            <b style="color:#4ade80;">🤖 Gemini কৃষিবিদ (${m.model || 'gemini-3.5-flash-lite'})</b>
             <button class="ctrl-pill" style="font-size:0.74rem;" onclick="if(window.speakBangla) speakBangla(document.getElementById('gemMsg${idx}').innerText)">🔊 শুনুন</button>
           </div>
           <div id="gemMsg${idx}" style="white-space:pre-wrap;line-height:1.65;">${escapeHtml(m.text)}</div>
@@ -49,7 +49,7 @@
 
   global.openGeminiAdvisorModal = async function (prefillQuestion = '') {
     if (typeof openModal !== 'function') return;
-    let st = { configured: false, masked: '', model: 'gemini-3.8-flash' };
+    let st = { configured: false, masked: '', model: 'gemini-3.5-flash-lite' };
     try {
       const r = await fetch('/api/gemini/status');
       st = await r.json();
@@ -58,7 +58,7 @@
     const ctx = getSelectedFarmContext();
     const ctxSummary = [ctx.division, ctx.district, ctx.soil, ctx.season].filter(Boolean).join(' • ') || 'সমগ্র বাংলাদেশ';
 
-    openModal('🤖 Gemini AI কৃষি বিশেষজ্ঞ (Gemini 3.8 Flash)', `
+    openModal('🤖 Gemini AI কৃষি বিশেষজ্ঞ (দ্রুত Flash-Lite)', `
       <div class="gem-key-bar">
         <div>
           <span style="font-weight:700;color:${st.configured ? '#4ade80' : '#fde047'};">
@@ -93,41 +93,61 @@
     if (!question) return;
     if (inp && !overrideText) inp.value = '';
 
+    const historySlice = chatMessages.slice(-4).map(m => ({ role: m.role, text: m.text }));
     chatMessages.push({ role: 'user', text: question });
+    const botIdx = chatMessages.length;
+    chatMessages.push({ role: 'bot', text: '⏳ উত্তর আসছে...', model: 'gemini-3.5-flash-lite' });
     renderChatBubbles();
 
-    const box = document.getElementById('geminiChatLog');
-    if (box) {
-      const waitDiv = document.createElement('div');
-      waitDiv.id = 'gemThinkingRow';
-      waitDiv.style.cssText = 'color:#fde047;font-size:0.86rem;padding:6px 10px;';
-      waitDiv.textContent = '⏳ Gemini AI কৃষিবিদ উত্তর তৈরি করছেন...';
-      box.appendChild(waitDiv);
-      box.scrollTop = box.scrollHeight;
-    }
-
     try {
-      const resp = await fetch('/api/gemini/ask', {
+      const resp = await fetch('/api/gemini/ask-stream', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question,
           context: getSelectedFarmContext(),
+          history: historySlice,
           previous_interaction_id: lastInteractionId
         })
       });
-      const data = await resp.json();
-      document.getElementById('gemThinkingRow')?.remove();
-      if (!data.success) {
-        chatMessages.push({ role: 'bot', text: `⚠️ ${data.error || 'উত্তর পাওয়া যায়নি।'}`, model: 'gemini' });
-      } else {
-        lastInteractionId = data.interaction_id || lastInteractionId;
-        chatMessages.push({ role: 'bot', text: data.answer, model: data.model });
+      if (!resp.body) throw new Error('Streaming unavailable');
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      let accText = '';
+      const msgEl = document.getElementById(`gemMsg${botIdx}`);
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split('\n');
+        buf = lines.pop() || '';
+        for (const ln of lines) {
+          if (!ln.trim()) continue;
+          try {
+            const obj = JSON.parse(ln);
+            if (obj.error) {
+              accText = `⚠️ ${obj.error}`;
+            } else if (obj.delta) {
+              accText += obj.delta;
+            } else if (obj.done && obj.interaction_id) {
+              lastInteractionId = obj.interaction_id;
+            }
+            chatMessages[botIdx].text = accText || '⏳ ...';
+            if (msgEl) {
+              msgEl.textContent = chatMessages[botIdx].text;
+              const box = document.getElementById('geminiChatLog');
+              if (box) box.scrollTop = box.scrollHeight;
+            }
+          } catch (_) {}
+        }
       }
+      if (!accText) chatMessages[botIdx].text = 'উত্তর পাওয়া যায়নি।';
       renderChatBubbles();
     } catch (err) {
-      document.getElementById('gemThinkingRow')?.remove();
-      chatMessages.push({ role: 'bot', text: `❌ সার্ভার ত্রুটি: ${err.message}`, model: 'gemini' });
+      chatMessages[botIdx].text = `❌ সার্ভার ত্রুটি: ${err.message}`;
       renderChatBubbles();
     }
   };
