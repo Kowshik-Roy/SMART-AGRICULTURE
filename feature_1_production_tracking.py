@@ -10,9 +10,10 @@ from tkinter import messagebox, ttk
 import json
 import os
 from datetime import datetime
+from pathlib import Path
 
 # ডাটা ফাইলের নাম
-PROD_DATA_FILE = "production_data.json"
+PROD_DATA_FILE = str(Path(__file__).resolve().parent / "production_data.json")
 
 class ProductionTracker:
     def __init__(self):
@@ -31,36 +32,57 @@ class ProductionTracker:
             json.dump(self.data, f, ensure_ascii=False, indent=4)
     
     def add_production_record(self, crop_name, field_area, seed_amount, 
-                             fertilizer_used, water_used, harvest_date, yield_kg, notes=""):
+                             fertilizer_used, water_used, harvest_date, yield_kg, notes="",
+                             season="বোরো", year=None):
         """নতুন উৎপাদন রেকর্ড যোগ করুন"""
+        area_val = max(0.0, float(field_area))
+        yield_val = max(0.0, float(yield_kg))
+        next_id = max((int(r.get("id", 0)) for r in self.data), default=0) + 1
+        rec_year = int(year) if year else datetime.now().year
+        yield_per_acre = round(yield_val / (area_val / 100.0), 2) if area_val > 0 else 0.0
+        yield_per_bigha = round(yield_val / (area_val / 33.0), 2) if area_val > 0 else 0.0
         record = {
-            "id": len(self.data) + 1,
+            "id": next_id,
             "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "year": rec_year,
+            "season": (season or "বোরো").strip(),
             "crop": crop_name,
-            "field_area": field_area,  # শতক
+            "field_area": area_val,  # শতক
             "seed_amount": seed_amount,  # কেজি
             "fertilizer_used": fertilizer_used,  # কেজি
             "water_used": water_used,  # ঘণ্টা
-            "harvest_date": harvest_date,
-            "yield_kg": yield_kg,
-            "yield_per_acre": yield_kg / (field_area / 100) if field_area > 0 else 0,
+            "harvest_date": harvest_date or datetime.now().strftime("%Y-%m-%d"),
+            "yield_kg": yield_val,
+            "yield_maund": round(yield_val / 40.0, 2),
+            "yield_per_acre": yield_per_acre,
+            "yield_per_bigha": yield_per_bigha,
             "notes": notes
         }
         self.data.append(record)
         self.save_data()
         return record
+
+    def delete_production_record(self, record_id):
+        """নির্দিষ্ট রেকর্ড মুছে ফেলুন"""
+        rid = int(record_id)
+        self.data = [r for r in self.data if int(r.get("id", -1)) != rid]
+        self.save_data()
+        return self.data
     
     def get_crop_history(self, crop_name):
         """নির্দিষ্ট ফসলের ইতিহাস পান"""
         return [r for r in self.data if r['crop'].lower() == crop_name.lower()]
     
     def get_average_yield(self, crop_name):
-        """গড় ফলন পান"""
+        """গড় ফলন পান (প্রতি একরে ভারিত গড় কেজি)"""
         records = self.get_crop_history(crop_name)
         if not records:
             return 0
-        total_yield = sum(r['yield_per_acre'] for r in records)
-        return total_yield / len(records)
+        total_area = sum(float(r.get('field_area', 0)) for r in records)
+        total_yield = sum(float(r.get('yield_kg', 0)) for r in records)
+        if total_area > 0:
+            return round(total_yield / (total_area / 100.0), 2)
+        return round(sum(float(r.get('yield_per_acre', 0)) for r in records) / len(records), 2)
     
     def get_summary_stats(self):
         """সামগ্রিক পরিসংখ্যান পান"""
@@ -73,14 +95,24 @@ class ProductionTracker:
             if crop not in crops:
                 crops[crop] = {
                     'count': 0,
-                    'total_area': 0,
-                    'total_yield': 0,
-                    'avg_yield': 0
+                    'total_area': 0.0,
+                    'total_yield': 0.0,
+                    'total_maund': 0.0,
+                    'avg_yield': 0.0,
+                    'avg_yield_per_acre': 0.0,
+                    'avg_yield_per_bigha': 0.0
                 }
+            area_val = float(record.get('field_area', 0))
+            yield_val = float(record.get('yield_kg', 0))
             crops[crop]['count'] += 1
-            crops[crop]['total_area'] += record['field_area']
-            crops[crop]['total_yield'] += record['yield_kg']
-            crops[crop]['avg_yield'] = crops[crop]['total_yield'] / crops[crop]['count']
+            crops[crop]['total_area'] = round(crops[crop]['total_area'] + area_val, 2)
+            crops[crop]['total_yield'] = round(crops[crop]['total_yield'] + yield_val, 2)
+            crops[crop]['total_maund'] = round(crops[crop]['total_yield'] / 40.0, 2)
+            tot_area = crops[crop]['total_area']
+            tot_yield = crops[crop]['total_yield']
+            crops[crop]['avg_yield_per_acre'] = round(tot_yield / (tot_area / 100.0), 2) if tot_area > 0 else 0.0
+            crops[crop]['avg_yield_per_bigha'] = round(tot_yield / (tot_area / 33.0), 2) if tot_area > 0 else 0.0
+            crops[crop]['avg_yield'] = crops[crop]['avg_yield_per_acre']
         
         return crops
 

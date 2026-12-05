@@ -1,12 +1,58 @@
 [
     {
         "id": 1,
-        "name": "উত্তর মাঠ",
-        "area": 45.0,
-        "location": "গাজীপুর",
+        "name": "পূর্ব পাড়ার জমি (১ বিঘা)",
+        "area": 33.0,
+        "area_bigha": 1.0,
+        "area_acre": 0.33,
+        "location": "গাজীপুর সদর",
         "soil_type": "দোআঁশ",
-        "current_crop": "ধান",
-        "boundary": "",
+        "elevation": "মাঝারি জমি",
+        "irrigation_source": "গভীর নলকূপ",
+        "current_crop": "বোরো ধান",
+        "boundary": "পাকা রাস্তার পূর্ব পাশে",
+        "history": []
+    },
+    {
+        "id": 2,
+        "name": "বিলের নিচু মাঠ (১.৫ বিঘা)",
+        "area": 49.5,
+        "area_bigha": 1.5,
+        "area_acre": 0.5,
+        "location": "গাজীপুর",
+        "soil_type": "এঁটেল দোআঁশ",
+        "elevation": "নিচু জমি",
+        "irrigation_source": "খাল ও পাম্প",
+        "current_crop": "আমন ধান",
+        "boundary": "খালের উত্তর তীর",
+        "history": []
+    },
+    {
+        "id": 3,
+        "name": "বাড়ির পাশের ভিটা (০.৫ বিঘা)",
+        "area": 16.5,
+        "area_bigha": 0.5,
+        "area_acre": 0.17,
+        "location": "গাজীপুর",
+        "soil_type": "বেলে দোআঁশ",
+        "elevation": "উঁচু জমি",
+        "irrigation_source": "সৌর পাম্প",
+        "current_crop": "টমেটো ও শিম",
+        "boundary": "বসতবাড়ির দক্ষিণে",
+        "history": []
+    },
+    {
+        "id": 4,
+        "name": "নদীর পাড়ের চর জমি (১ বিঘা)",
+        "area": 33.0,
+        "area_bigha": 1.0,
+        "area_acre": 0.33,
+        "location": "কাপাসিয়া",
+        "soil_type": "পলি",
+        "elevation": "মাঝারি উঁচু জমি",
+        "irrigation_source": "নদীর সেচ",
+        "current_crop": "ভুট্টা ও আলু",
+        "boundary": "শীতলক্ষ্যা পাড়",
         "history": []
     }
 ]

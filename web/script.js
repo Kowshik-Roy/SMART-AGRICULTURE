@@ -6580,8 +6580,9 @@ async function getCropSuggestions() {
 }
 
 async function showWeather() {
-  const w = await callBackend('get_weather', '/api/weather');
-  openModal('🌤️ আবহাওয়া তথ্য', `
+  const div = document.getElementById('division')?.value || 'ঢাকা';
+  const w = await callBackend('get_weather', `/api/weather?division=${encodeURIComponent(div)}`, [div]);
+  openModal(`🌤️ আবহাওয়া ও কৃষি সতর্কতা (${w.division || div})`, `
     <div style="display:flex;justify-content:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
       <button class="btn-3d orange" style="padding:6px 12px;font-size:0.82rem;" onclick="if(setWeatherMode3D) setWeatherMode3D('sunny')">☀️ রোদ</button>
       <button class="btn-3d" style="padding:6px 12px;font-size:0.82rem;background:linear-gradient(135deg,#0284c7,#0369a1);" onclick="if(setWeatherMode3D) setWeatherMode3D('cloudy')">⛅ মেঘলা</button>
@@ -6589,12 +6590,19 @@ async function showWeather() {
     </div>
     <canvas id="weather-3d-canvas" class="mini-3d-stage"></canvas>
     <div class="feat-stats">
-      <div class="stat-box-3d"><div class="val">${w.temp}</div><div class="lbl">তাপমাত্রা</div></div>
-      <div class="stat-box-3d"><div class="val">${w.humidity}</div><div class="lbl">আর্দ্রতা</div></div>
+      <div class="stat-box-3d"><div class="val">${w.temp}</div><div class="lbl">তাপমাত্রা (${w.source || 'লাইভ'})</div></div>
+      <div class="stat-box-3d"><div class="val">${w.humidity}</div><div class="lbl">আর্দ্রতা • বৃষ্টির ঝুঁকি ${w.rainProb || '২৫%'}</div></div>
       <div class="stat-box-3d"><div class="val">${w.windSpeed}</div><div class="lbl">বাতাসের গতি</div></div>
     </div>
-    <p><b>অবস্থা:</b> ${w.condition} | <b>পূর্বাভাস:</b> ${w.forecast} | <b>বায়ুচাপ:</b> ${w.pressure}</p>
-    <button class="ctrl-pill active" style="margin-top:8px;" onclick="if(window.speakBangla) speakBangla('আজকের তাপমাত্রা ${w.temp}, আবহাওয়া ${w.condition}, আর্দ্রতা ${w.humidity}। পূর্বাভাস: ${w.forecast}')">🔊 আবহাওয়া শুনুন</button>
+    <div style="background:rgba(16,185,129,0.12);border:1px solid rgba(74,222,128,0.35);border-radius:12px;padding:12px;margin-top:8px;line-height:1.7;">
+      <div><b>💊 স্প্রে পরামর্শ:</b> ${w.sprayAdvice || 'বাতাস স্বাভাবিক থাকলে সকাল/বিকেলে স্প্রে করুন'}</div>
+      <div><b>💧 সেচ পরামর্শ:</b> ${w.irrigationAdvice || 'মাটির আর্দ্রতা দেখে হালকা সেচ দিন'}</div>
+      <div style="font-size:0.85rem;color:#cbd5e1;margin-top:4px;"><b>অবস্থা:</b> ${w.condition} | <b>পূর্বাভাস:</b> ${w.forecast} | <b>বায়ুচাপ:</b> ${w.pressure}</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+      <button class="ctrl-pill active" onclick="if(window.speakBangla) speakBangla('${w.division || div} অঞ্চলের তাপমাত্রা ${w.temp}, আবহাওয়া ${w.condition}, আর্দ্রতা ${w.humidity}। ${w.sprayAdvice || ''}')">🔊 আবহাওয়া শুনুন</button>
+      <button class="ctrl-pill" onclick="if(window.HeroFarm3D && HeroFarm3D.setWeatherMode){HeroFarm3D.setWeatherMode('${w.weatherMode || 'sunny'}');}">🌍 মূল ৩ডি খামারে সিঙ্ক করুন</button>
+    </div>
   `);
   render3DWeatherDiorama('weather-3d-canvas', w);
 }
@@ -6611,9 +6619,11 @@ async function showMarketPrices() {
 }
 
 async function showOffices() {
-  const o = await callBackend('get_nearby_offices', '/api/offices');
+  const div = document.getElementById('division')?.value || 'ঢাকা';
+  const dist = document.getElementById('district')?.value || '';
+  const o = await callBackend('get_nearby_offices', `/api/offices?division=${encodeURIComponent(div)}&district=${encodeURIComponent(dist)}`, [div, dist]);
   const rows = o.offices.map(x => `<tr style="cursor:pointer;" onclick="if(triggerOfficeRoute3D) triggerOfficeRoute3D('${x.name}', '${x.phone}', '${x.distance}')"><td><b>${x.name}</b></td><td>${x.distance}</td><td>📞 ${x.phone}</td></tr>`).join('');
-  openModal('🏢 নিকটস্থ কৃষি অফিস', `
+  openModal(`🏢 নিকটস্থ কৃষি অফিস (${o.division || div})`, `
     <canvas id="office-3d-canvas" class="mini-3d-stage"></canvas>
     <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>অফিস (ক্লিক করুন)</th><th>দূরত্ব</th><th>যোগাযোগ</th></tr></thead><tbody>${rows}</tbody></table></div>
   `);
@@ -6621,35 +6631,110 @@ async function showOffices() {
 }
 
 function showProfitCalc() {
-  openModal('📊 লাভ গণনা', `
+  const saved = window._lastProfitSummary || { income: 50000, cost: 28000 };
+  openModal('📊 ফসলের লাভ, ROI ও ব্রেক-ইভেন বিশ্লেষক', `
     <canvas id="profit-3d-canvas" class="mini-3d-stage"></canvas>
-    <div class="feat-form">
-      <input id="incInput" class="feat-input" type="number" placeholder="মোট আয় (টাকা)" value="50000" />
-      <input id="costInput" class="feat-input" type="number" placeholder="মোট খরচ (টাকা)" value="28000" />
-      <button class="btn-3d" onclick="calcProfitNow()">হিসাব করুন</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+      <button class="ctrl-pill active" id="profTabQuick" onclick="document.getElementById('profQuickBox').style.display='grid';document.getElementById('profDetailBox').style.display='none';document.getElementById('profHintTxt').textContent='💡 সহজ হিসাব: মোট আয় ও মোট খরচ দিয়ে সরাসরি নিট লাভ ও ROI দেখুন।';this.classList.add('active');document.getElementById('profTabDetail').classList.remove('active');">⚡ দ্রুত আয়-ব্যয়</button>
+      <button class="ctrl-pill" id="profTabDetail" onclick="document.getElementById('profQuickBox').style.display='none';document.getElementById('profDetailBox').style.display='grid';document.getElementById('profHintTxt').textContent='💡 বিস্তারিত বাজেট: আপনার জমির বিঘা, বীজ-সার-চাষ-শ্রমিক খরচ এবং ফসলের মণ × বাজার দর দিন।';this.classList.add('active');document.getElementById('profTabQuick').classList.remove('active');">🌾 বিঘা-ভিত্তিক বিস্তারিত বাজেট</button>
     </div>
-    <div id="profitResult" style="font-size:1.1rem;font-weight:700;color:#4ade80;"></div>
+    <div id="profHintTxt" style="font-size:0.83rem;color:#93c5fd;margin-bottom:8px;">💡 সহজ হিসাব: মোট আয় ও মোট খরচ দিয়ে সরাসরি নিট লাভ ও ROI দেখুন।</div>
+    <div id="profQuickBox" class="feat-form">
+      <div class="field-box">
+        <label for="incInput">মোট বিক্রয় আয় (টাকা)</label>
+        <input id="incInput" class="feat-input" type="number" placeholder="যেমন: 50000" value="${saved.income || 50000}" />
+      </div>
+      <div class="field-box">
+        <label for="costInput">মোট উৎপাদন খরচ (টাকা)</label>
+        <input id="costInput" class="feat-input" type="number" placeholder="যেমন: 28000" value="${saved.cost || 28000}" />
+      </div>
+      <button class="btn-3d" onclick="calcProfitNow('quick')">📊 হিসাব করুন</button>
+    </div>
+    <div id="profDetailBox" class="feat-form" style="display:none;">
+      <div class="field-box">
+        <label for="pBigha">মোট জমি (বিঘা • ১ বিঘা = ৩৩ শতক)</label>
+        <input id="pBigha" class="feat-input" type="number" placeholder="যেমন: 1" value="1" step="0.5" />
+      </div>
+      <div class="field-box">
+        <label for="pSeedFert">বীজ ও সার খরচ (টাকা)</label>
+        <input id="pSeedFert" class="feat-input" type="number" placeholder="যেমন: 6500" value="6500" />
+      </div>
+      <div class="field-box">
+        <label for="pIrrigPrep">জমি চাষ ও সেচ খরচ (টাকা)</label>
+        <input id="pIrrigPrep" class="feat-input" type="number" placeholder="যেমন: 7500" value="7500" />
+      </div>
+      <div class="field-box">
+        <label for="pLaborPest">শ্রমিক, কাটা ও বালাইনাশক (টাকা)</label>
+        <input id="pLaborPest" class="feat-input" type="number" placeholder="যেমন: 9000" value="9000" />
+      </div>
+      <div class="field-box">
+        <label for="pYieldMaund">মোট সম্ভাব্য ফলন (মণ • ১ মণ = ৪০ কেজি)</label>
+        <input id="pYieldMaund" class="feat-input" type="number" placeholder="যেমন: 24" value="24" />
+      </div>
+      <div class="field-box">
+        <label for="pPriceMaund">ফসলের বাজার দর (টাকা / মণ)</label>
+        <input id="pPriceMaund" class="feat-input" type="number" placeholder="যেমন: 1600" value="1600" />
+      </div>
+      <button class="btn-3d" onclick="calcProfitNow('detail')">🌾 বিস্তারিত হিসাব করুন</button>
+    </div>
+    <div id="profitResult" style="margin-top:8px;"></div>
   `);
   render3DProfitTowers('profit-3d-canvas');
+  calcProfitNow('quick');
 }
 
-async function calcProfitNow() {
-  const inc = parseFloat(document.getElementById('incInput').value) || 0;
-  const cost = parseFloat(document.getElementById('costInput').value) || 0;
-  let profit = inc - cost;
-  let margin = inc > 0 ? ((profit / inc) * 100).toFixed(1) + '%' : '০%';
-  try {
-    const res = await callBackend('calculate_profit', '/api/profit', [inc, cost], { income: inc, cost });
-    if (res && res.profit !== undefined) {
-      document.getElementById('profitResult').innerHTML = `নিট ${profit >= 0 ? 'লাভ' : 'ক্ষতি'}: ${res.profit} (${res.profitMargin})`;
-    } else {
-      document.getElementById('profitResult').innerHTML = `নিট লাভ: ${profit.toLocaleString('bn-BD')} টাকা (${margin})`;
-    }
-  } catch (_) {
-    document.getElementById('profitResult').innerHTML = `নিট লাভ: ${profit.toLocaleString('bn-BD')} টাকা (${margin})`;
+async function calcProfitNow(mode = 'quick') {
+  let payload = {};
+  let pyArgs = [];
+  if (mode === 'detail') {
+    const bigha = parseFloat(document.getElementById('pBigha')?.value) || 1;
+    const seedFert = parseFloat(document.getElementById('pSeedFert')?.value) || 0;
+    const irrigPrep = parseFloat(document.getElementById('pIrrigPrep')?.value) || 0;
+    const laborPest = parseFloat(document.getElementById('pLaborPest')?.value) || 0;
+    const yieldMaund = parseFloat(document.getElementById('pYieldMaund')?.value) || 0;
+    const priceMaund = parseFloat(document.getElementById('pPriceMaund')?.value) || 0;
+    const cost_items = { seedFert, irrigPrep, laborPest };
+    const totalCost = seedFert + irrigPrep + laborPest;
+    const totalInc = yieldMaund * priceMaund;
+    payload = { income: totalInc, cost: totalCost, cost_items, yield_maund: yieldMaund, price_per_maund: priceMaund, area_bigha: bigha };
+    pyArgs = [totalInc, totalCost, cost_items, yieldMaund, priceMaund, bigha];
+  } else {
+    const inc = parseFloat(document.getElementById('incInput')?.value) || 0;
+    const cost = parseFloat(document.getElementById('costInput')?.value) || 0;
+    payload = { income: inc, cost, area_bigha: 1 };
+    pyArgs = [inc, cost];
   }
-  if (updateProfitTowers3D) updateProfitTowers3D(inc, cost);
-  if (typeof window.updateProfitChartUI === 'function') window.updateProfitChartUI(inc, cost);
+
+  let res = null;
+  try {
+    res = await callBackend('calculate_profit', '/api/profit', pyArgs, payload);
+  } catch (_) {}
+  const num = res?.numeric || {
+    income: payload.income || 0,
+    cost: payload.cost || 0,
+    profit: (payload.income || 0) - (payload.cost || 0),
+    roi_pct: (payload.cost || 0) > 0 ? (((payload.income - payload.cost) / payload.cost) * 100).toFixed(1) : 0,
+    breakeven_per_maund: payload.yield_maund > 0 ? (payload.cost / payload.yield_maund).toFixed(0) : 0
+  };
+  window._lastProfitSummary = { income: num.income, cost: num.cost, profit: num.profit, roi_pct: num.roi_pct };
+  const isGain = num.profit >= 0;
+  document.getElementById('profitResult').innerHTML = `
+    <div class="feat-stats">
+      <div class="stat-box-3d" style="border-color:${isGain ? '#4ade80' : '#ef4444'};">
+        <div class="val" style="color:${isGain ? '#4ade80' : '#ef4444'};">${isGain ? '✅ নিট লাভ' : '⚠️ নিট ক্ষতি'}: ৳${Math.round(num.profit).toLocaleString('bn-BD')}</div>
+        <div class="lbl">মোট আয় ৳${Math.round(num.income).toLocaleString('bn-BD')} • খরচ ৳${Math.round(num.cost).toLocaleString('bn-BD')}</div>
+      </div>
+      <div class="stat-box-3d">
+        <div class="val">${res?.roiPercent || (num.roi_pct + '%')}</div>
+        <div class="lbl">বিনিয়োগ রিটার্ন (ROI) • মার্জিন ${res?.profitMargin || '-'}</div>
+      </div>
+      ${num.breakeven_per_maund > 0 ? `<div class="stat-box-3d"><div class="val">৳${Math.round(num.breakeven_per_maund)} / মণ</div><div class="lbl">ব্রেক-ইভেন দর (লাভ-লোকসান সমান)</div></div>` : ''}
+    </div>
+  `;
+  const kpiProfit = document.getElementById('card-profit-roi');
+  if (kpiProfit) kpiProfit.textContent = `${num.roi_pct >= 0 ? '+' : ''}${num.roi_pct}%`;
+  if (updateProfitTowers3D) updateProfitTowers3D(num.income, num.cost);
+  if (typeof window.updateProfitChartUI === 'function') window.updateProfitChartUI(num.income, num.cost);
 }
 
 async function searchCrop() {
@@ -6700,17 +6785,28 @@ async function openFeature(name) {
   if (name === 'রোগ-বালাই') {
     const d = await callBackend('get_disease_info', '/api/diseases');
     let histRows = '';
+    let engineBadges = '<span class="ai-conf-pill">✅ ONNX মডেল</span>';
     try {
-      const hr = await fetch('/api/disease-history');
+      const [hr, er] = await Promise.all([fetch('/api/disease-history'), fetch('/api/ai-engines/status')]);
       const hd = await hr.json();
+      const ed = await er.json();
       histRows = (hd.history || []).slice(0, 5).map(h =>
         `<tr><td>${h.disease_bn}</td><td>${h.confidence}%</td><td>${h.image_path}</td><td>${(h.created_at || '').split(' ')[0]}</td></tr>`
       ).join('');
+      const items = [ed.onnx, ed.plantnet, ed.roboflow, ed.ai_advisor].filter(Boolean);
+      engineBadges = items.map(it => {
+        const ok = it.configured;
+        const extra = (it.trained_versions === 0 && it.workspace) ? ' (ওয়ার্কস্পেস যুক্ত)' : '';
+        return `<span class="ai-conf-pill" style="${ok ? '' : 'opacity:0.55;'}">${ok ? '✅' : '⚪'} ${it.label}${extra}</span>`;
+      }).join('');
     } catch (_) {}
     const rows = d.common_diseases.map(x => `<tr style="cursor:pointer;" onclick="if(triggerHealScan3D) triggerHealScan3D('${x.name}')"><td><b>${x.name}</b></td><td>${x.symptoms}</td><td>${x.cure}</td></tr>`).join('');
     openModal('🐛 রোগ-বালাই, প্রতিকার ও AI পাতা স্ক্যানার', `
       <div class="ai-upload-card">
-        <div style="font-weight:700;color:#fde047;margin-bottom:8px;">📸 AI পাতা স্ক্যানার — ধানের পাতার ছবি দিয়ে তাৎক্ষণিক রোগ নির্ণয়</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div style="font-weight:700;color:#fde047;">📸 মাল্টি-ইঞ্জিন AI পাতা স্ক্যানার — ছবি দিয়ে তাৎক্ষণিক রোগ ও ফসল নির্ণয়</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">${engineBadges}</div>
+        </div>
         <div id="diseaseDropZone" class="ai-dropzone"
              onclick="document.getElementById('diseaseImgInput').click()"
              ondragover="event.preventDefault(); this.classList.add('dragover')"
@@ -6719,8 +6815,8 @@ async function openFeature(name) {
           <div class="ai-drop-left">
             <div class="ai-drop-icon"><i class="fa-solid fa-leaf"></i></div>
             <div>
-              <div style="font-weight:600;color:#f0fdf4;font-size:0.94rem;">ধানের পাতার ছবি এখানে টেনে আনুন বা ক্লিক করে বেছে নিন</div>
-              <div style="font-size:0.78rem;color:#94a3b8;">JPG, PNG, WEBP সমর্থিত • ONNX Deep Learning মডেল</div>
+              <div style="font-weight:600;color:#f0fdf4;font-size:0.94rem;">ফসল বা ধানের পাতার ছবি এখানে টেনে আনুন বা ক্লিক করে বেছে নিন</div>
+              <div style="font-size:0.78rem;color:#94a3b8;">JPG, PNG, WEBP সমর্থিত • ONNX + Pl@ntNet + Roboflow + AI কৃষিবিদ</div>
             </div>
           </div>
           <button type="button" class="btn-3d" onclick="event.stopPropagation(); runAIDiseaseScan()">🔬 AI শনাক্ত করুন</button>
@@ -6747,21 +6843,7 @@ async function openFeature(name) {
   }
 
   if (name === 'কৃষক ফোরাম') {
-    openModal('👥 কৃষক ফোরাম', `
-      <canvas id="forum-3d-canvas" class="mini-3d-stage"></canvas>
-      <div class="feat-form">
-        <input id="forumMsgInput" class="feat-input" placeholder="আপনার কৃষি প্রশ্ন বা মন্তব্য লিখুন..." />
-        <button class="btn-3d" onclick="const v=document.getElementById('forumMsgInput').value.trim()||'নতুন পরামর্শ'; if(triggerForumChat3D) triggerForumChat3D(v);">💬 পোস্ট করুন</button>
-      </div>
-      <div class="feat-stats">
-        <div class="stat-box-3d"><div class="val">১২৫+</div><div class="lbl">সক্রিয় কৃষক</div></div>
-        <div class="stat-box-3d"><div class="val">৪২টি</div><div class="lbl">আলোচনা বিষয়</div></div>
-      </div>
-      <p><b>সাম্প্রতিক প্রশ্ন:</b> "বোরো ধানে পাতা পোড়া রোগ দেখা দিলে কী করব?"</p>
-      <p style="margin-top:8px;color:#86efac;"><b>পরামর্শ:</b> আক্রান্ত জমির পানি শুকিয়ে বিঘাপ্রতি ৫ কেজি পটাশ সার উপরি প্রয়োগ করুন এবং কৃষি অফিসারের পরামর্শ নিন।</p>
-    `);
-    render3DFarmerForum('forum-3d-canvas');
-    return;
+    return loadFarmerProfileFeature();
   }
 
   if (name === 'সরকারি সুবিধা') {
@@ -6799,9 +6881,9 @@ async function openFeature(name) {
       <div style="border-top:1px solid rgba(255,255,255,0.12);padding-top:14px;">
         <div style="font-weight:700;color:#fde047;margin-bottom:10px;">⏰ কৃষি কাজের রিমাইন্ডার সেট করুন</div>
         <div class="feat-form">
-          <input id="remDate" class="feat-input" type="date" />
-          <input id="remTime" class="feat-input" type="time" value="08:00" />
-          <input id="remMsg" class="feat-input" placeholder="রিমাইন্ডার মেসেজ (যেমন: সেচ দিতে হবে)" />
+          <div class="field-box"><label for="remDate">রিমাইন্ডার তারিখ</label><input id="remDate" class="feat-input" type="date" /></div>
+          <div class="field-box"><label for="remTime">সময়</label><input id="remTime" class="feat-input" type="time" value="08:00" /></div>
+          <div class="field-box"><label for="remMsg">কাজের বিবরণ</label><input id="remMsg" class="feat-input" placeholder="যেমন: বিকেলে জমিতে সেচ দিতে হবে" /></div>
           <button class="btn-3d orange" onclick="saveCropReminder()">⏰ সেট করুন</button>
         </div>
         <div id="remStatus" style="color:#4ade80;font-weight:600;"></div>
@@ -6865,18 +6947,34 @@ async function runAIDiseaseScan() {
     }
     const confPct = ((data.confidence || 0) * 100).toFixed(1);
     const diseaseBn = data.disease_bn || data.disease;
+    const pn = data.plantnet || {};
+    const rf = data.roboflow || {};
+    const enginesTxt = (data.engines_used || ['ONNX']).join(' + ');
+    const plantHtml = pn.found
+      ? `<div style="margin-bottom:4px;color:#86efac;font-size:0.84rem;">🌿 <b>Pl@ntNet উদ্ভিদ শনাক্ত:</b> ${pn.crop_bn} (${pn.scientific_name}) — <b>${pn.confidence_pct}%</b></div>`
+      : '';
+    const rfHtml = rf.ready_for_inference && rf.predictions && rf.predictions.length
+      ? `<div style="margin-bottom:4px;color:#fde047;font-size:0.84rem;">📦 <b>Roboflow শনাক্ত:</b> ${rf.predictions.map(p => `${p.class} (${p.confidence_pct}%)`).join(', ')}</div>`
+      : (rf.used && rf.workspace ? `<div style="margin-bottom:4px;color:#94a3b8;font-size:0.78rem;">📦 Roboflow সংযুক্ত: ${rf.project || rf.workspace} (${rf.trained_versions || 0}টি ভার্সন)</div>` : '');
+    const aiAutoHtml = data.ai_vision
+      ? `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);"><div style="font-weight:700;color:#38bdf8;margin-bottom:3px;">✨ AI কৃষিবিদ বিস্তারিত বিশ্লেষণ:</div><div style="white-space:pre-wrap;color:#e2e8f0;font-size:0.84rem;">${data.ai_vision}</div></div>`
+      : '';
     if (resEl) {
       resEl.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
           <span style="font-weight:700;color:#4ade80;font-size:1.02rem;">✅ ${diseaseBn}</span>
           <span class="ai-conf-pill">নিশ্চয়তা: ${confPct}%</span>
+          <span style="font-size:0.76rem;color:#93c5fd;">ইঞ্জিন: ${enginesTxt}</span>
         </div>
+        ${plantHtml}
+        ${rfHtml}
         <div style="color:#cbd5e1;font-size:0.83rem;margin-bottom:4px;">সনাক্তকৃত শ্রেণি: <b>${data.disease}</b></div>
         ${data.warning ? `<div style="color:#fbbf24;font-size:0.82rem;margin-bottom:4px;">⚠️ ${data.warning}</div>` : ''}
         <div style="color:#e2e8f0;"><b>প্রতিকার:</b> ${(data.advice && data.advice.bn) || ''}</div>
+        ${aiAutoHtml}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
           <button class="ctrl-pill active" onclick="if(window.speakBangla) speakBangla('${diseaseBn}। নিশ্চয়তা ${confPct} শতাংশ। প্রতিকার: ${((data.advice && data.advice.bn) || '').replace(/'/g, '')}')">🔊 পরামর্শ শুনুন</button>
-          <button class="ctrl-pill" style="border-color:#38bdf8;color:#7dd3fc;" onclick="if(window.runGeminiLeafSecondOpinion) runGeminiLeafSecondOpinion()">✨ Gemini ভিশন যাচাই</button>
+          <button class="ctrl-pill" style="border-color:#38bdf8;color:#7dd3fc;" onclick="if(window.runGeminiLeafSecondOpinion) runGeminiLeafSecondOpinion()">✨ AI কৃষিবিদ যাচাই</button>
         </div>
       `;
     }
@@ -7642,27 +7740,32 @@ async function loadProductionFeature() {
 function renderProductionModal(data, startWithRain = false) {
   const records = data.records || [];
   const totalYield = records.reduce((s, r) => s + (r.yield_kg || 0), 0);
+  const totalMaund = (totalYield / 40).toFixed(1);
   const totalArea = records.reduce((s, r) => s + (r.field_area || 0), 0);
-  const rows = records.map(r => `
+  const avgAcre = totalArea > 0 ? (totalYield / (totalArea / 100)).toFixed(1) : '0';
+  const rows = records.map(r => {
+    const maund = r.yield_maund !== undefined ? r.yield_maund : ((r.yield_kg || 0) / 40).toFixed(2);
+    return `
     <tr>
       <td><b>${r.crop}</b></td>
-      <td>${r.field_area} শতক</td>
-      <td>${r.yield_kg} কেজি</td>
-      <td>${Number(r.yield_per_acre || 0).toFixed(1)} কেজি</td>
+      <td>${r.field_area} শতক (${((r.field_area || 0) / 33).toFixed(2)} বিঘা)</td>
+      <td>${r.yield_kg} কেজি (${maund} মণ)</td>
+      <td>${Number(r.yield_per_acre || 0).toFixed(1)} কেজি/একর</td>
       <td>${(r.date || '').split(' ')[0]}</td>
+      <td><button class="btn-3d red" style="padding:4px 8px;font-size:0.75rem;" onclick="deleteProductionRow(${r.id})">✕</button></td>
     </tr>
-  `).join('') || '<tr><td colspan="5">কোনো রেকর্ড পাওয়া যায়নি</td></tr>';
+  `;}).join('') || '<tr><td colspan="6">কোনো রেকর্ড পাওয়া যায়নি</td></tr>';
 
-  openModal('🌱 উৎপাদন ট্র্যাকিং', `
+  openModal('🌱 উৎপাদন ট্র্যাকিং (কেজি ও মণ হিসাব)', `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;">
       <span id="paddyStageBadge" style="font-size:0.9rem;font-weight:600;color:#86efac;background:rgba(34,197,94,0.16);padding:6px 14px;border-radius:999px;border:1px solid rgba(74,222,128,0.35);">🌱 ধাপ ১: কচি চারা গজাচ্ছে...</span>
       <button class="btn-3d" style="padding:8px 16px;font-size:0.86rem;background:linear-gradient(135deg,#0ea5e9,#0284c7);box-shadow:0 4px 0 #0369a1;" onclick="if(triggerPaddyWatering) triggerPaddyWatering()">💧 পানি দিন / Replay Growth</button>
     </div>
     <canvas id="prod-3d-canvas" class="mini-3d-stage"></canvas>
     <div class="feat-stats">
-      <div class="stat-box-3d"><div class="val">${records.length}</div><div class="lbl">মোট রেকর্ড</div></div>
-      <div class="stat-box-3d"><div class="val">${totalArea} শতক</div><div class="lbl">মোট জমি</div></div>
-      <div class="stat-box-3d"><div class="val">${totalYield} কেজি</div><div class="lbl">মোট ফলন</div></div>
+      <div class="stat-box-3d"><div class="val">${records.length} টি</div><div class="lbl">গড় ফলন ${avgAcre} কেজি/একর</div></div>
+      <div class="stat-box-3d"><div class="val">${totalArea} শতক</div><div class="lbl">${(totalArea / 33).toFixed(2)} বিঘা মোট জমি</div></div>
+      <div class="stat-box-3d"><div class="val">${totalYield} কেজি</div><div class="lbl">${totalMaund} মণ মোট ফলন</div></div>
     </div>
     <div class="feat-form">
       <input id="prodCrop" class="feat-input" placeholder="ফসলের নাম (যেমন: ধান)" />
@@ -7670,10 +7773,17 @@ function renderProductionModal(data, startWithRain = false) {
       <input id="prodYield" class="feat-input" type="number" placeholder="ফলন (কেজি)" />
       <button class="btn-3d" onclick="saveProduction()">+ রেকর্ড যোগ করুন</button>
     </div>
-    <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>ফসল</th><th>জমি</th><th>ফলন</th><th>প্রতি একর</th><th>তারিখ</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>ফসল</th><th>জমি</th><th>ফলন (কেজি/মণ)</th><th>প্রতি একর</th><th>তারিখ</th><th>মুছুন</th></tr></thead><tbody>${rows}</tbody></table></div>
   `);
 
   render3DProductionChart('prod-3d-canvas', records, startWithRain);
+}
+
+async function deleteProductionRow(id) {
+  const resp = await fetch(`/api/production/${id}`, { method: 'DELETE' });
+  const data = await resp.json();
+  if (typeof window.refreshDashboardSummary === 'function') window.refreshDashboardSummary();
+  renderProductionModal(data);
 }
 
 async function saveProduction() {
@@ -7744,15 +7854,25 @@ async function loadLandMappingFeature() {
 function renderLandModal(data) {
   const plots = data.plots || [];
   const summary = data.summary || { total_plots: 0, total_area: 0 };
+  const totalDec = summary.total_area || 0;
+  const totalBigha = summary.total_bigha !== undefined ? summary.total_bigha : (totalDec / 33).toFixed(2);
+  const totalAcre = summary.total_acre !== undefined ? summary.total_acre : (totalDec / 100).toFixed(2);
   const rows = plots.map(p => `
-    <tr><td><b>${p.name}</b></td><td>${p.area} শতক</td><td>${p.location}</td><td>${p.soil_type}</td><td>${p.current_crop}</td></tr>
-  `).join('') || '<tr><td colspan="5">কোনো প্লট যোগ করা হয়নি</td></tr>';
+    <tr>
+      <td><b>${p.name}</b></td>
+      <td>${p.area} শতক (${((p.area || 0) / 33).toFixed(2)} বিঘা)</td>
+      <td>${p.location}</td>
+      <td>${p.soil_type}</td>
+      <td>${p.current_crop}</td>
+      <td><button class="btn-3d red" style="padding:4px 8px;font-size:0.75rem;" onclick="deleteLandRow(${p.id})">✕</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="6">কোনো প্লট যোগ করা হয়নি</td></tr>';
 
-  openModal('🗺️ জমির ম্যাপিং', `
+  openModal('🗺️ জমির ম্যাপিং ও এলাকা হিসাব', `
     <canvas id="land-3d-canvas" class="mini-3d-stage"></canvas>
     <div class="feat-stats">
       <div class="stat-box-3d"><div class="val">${summary.total_plots}</div><div class="lbl">মোট প্লট</div></div>
-      <div class="stat-box-3d"><div class="val">${summary.total_area} শতক</div><div class="lbl">মোট এলাকা</div></div>
+      <div class="stat-box-3d"><div class="val">${totalDec} শতক</div><div class="lbl">${totalBigha} বিঘা • ${totalAcre} একর</div></div>
     </div>
     <div class="feat-form">
       <input id="lName" class="feat-input" placeholder="প্লটের নাম" />
@@ -7762,10 +7882,17 @@ function renderLandModal(data) {
       <input id="lCrop" class="feat-input" placeholder="বর্তমান ফসল" />
       <button class="btn-3d" onclick="saveLandPlot()">+ প্লট যোগ করুন</button>
     </div>
-    <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>প্লট</th><th>এলাকা</th><th>অবস্থান</th><th>মাটি</th><th>ফসল</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>প্লট</th><th>এলাকা</th><th>অবস্থান</th><th>মাটি</th><th>ফসল</th><th>মুছুন</th></tr></thead><tbody>${rows}</tbody></table></div>
   `);
 
   render3DLandMap('land-3d-canvas', plots);
+}
+
+async function deleteLandRow(id) {
+  const resp = await fetch(`/api/land-plots/${id}`, { method: 'DELETE' });
+  const data = await resp.json();
+  if (typeof window.refreshDashboardSummary === 'function') window.refreshDashboardSummary();
+  renderLandModal(data);
 }
 
 async function saveLandPlot() {
@@ -7786,7 +7913,8 @@ function getSelectedLandInBigha() {
   const unit = document.getElementById('fertUnit')?.value || 'decimal';
   if (unit === 'bigha') return area;
   if (unit === 'acre') return (area * 100) / 33;
-  if (unit === 'hectare') return (area * 247.1) / 33;
+  if (unit === 'katha') return (area * 1.65) / 33;
+  if (unit === 'hectare') return (area * 247.105) / 33;
   return area / 33; // decimal (শতক)
 }
 
@@ -7809,13 +7937,14 @@ function updateFertilizerCardUI(selectedKey = 'urea') {
           <div style="font-size:1.15rem;font-weight:700;color:#38bdf8;">প্রায় ${neededKg} কেজি প্রয়োজন</div>
         </div>
       </div>
-      <div style="font-size:0.92rem;color:#e2e8f0;"><b>🌱 ধান গাছে প্রভাব:</b> ${spec.effect}</div>
+      <div style="font-size:0.92rem;color:#e2e8f0;"><b>🌱 ফসলে প্রভাব:</b> ${spec.effect}</div>
     </div>
   `;
 }
 
 function loadFertilizerFeature() {
-  openModal('🧪 সার ক্যালকুলেটর', `
+  const defaultSoil = document.getElementById('soil')?.value || 'দোআঁশ';
+  openModal('🧪 স্মার্ট সার, খরচ ও কিস্তি ক্যালকুলেটর', `
     <div style="display:flex;justify-content:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
       <button class="btn-3d" style="padding:6px 12px;font-size:0.82rem;background:linear-gradient(135deg,#2563eb,#1d4ed8);" onclick="if(applyFertilizerType) applyFertilizerType('urea')">🔵 ইউরিয়া</button>
       <button class="btn-3d" style="padding:6px 12px;font-size:0.82rem;background:linear-gradient(135deg,#16a34a,#15803d);" onclick="if(applyFertilizerType) applyFertilizerType('tsp')">🟢 টিএসপি</button>
@@ -7830,14 +7959,25 @@ function loadFertilizerFeature() {
         <option value="গম">গম</option>
         <option value="ভুট্টা">ভুট্টা</option>
         <option value="আলু">আলু</option>
+        <option value="সরিষা">সরিষা</option>
+        <option value="পেঁয়াজ">পেঁয়াজ</option>
+        <option value="টমেটো">টমেটো</option>
         <option value="সবজি">সবজি</option>
       </select>
-      <input id="fertArea" class="feat-input" type="number" placeholder="জমির পরিমাণ" value="33" />
+      <select id="fertSoil" class="feat-select">
+        <option value="দোআঁশ" ${defaultSoil==='দোআঁশ'?'selected':''}>দোআঁশ মাটি</option>
+        <option value="বেলে দোআঁশ" ${defaultSoil==='বেলে দোআঁশ'?'selected':''}>বেলে দোআঁশ</option>
+        <option value="বেলে" ${defaultSoil==='বেলে'?'selected':''}>বেলে মাটি</option>
+        <option value="এঁটেল" ${defaultSoil==='এঁটেল'?'selected':''}>এঁটেল মাটি</option>
+        <option value="পলি" ${defaultSoil==='পলি'?'selected':''}>পলি মাটি</option>
+      </select>
+      <input id="fertArea" class="feat-input" type="number" placeholder="জমির পরিমাণ" value="33" step="0.5" />
       <select id="fertUnit" class="feat-select">
         <option value="decimal">শতক (৩৩ শতক = ১ বিঘা)</option>
         <option value="bigha">বিঘা</option>
         <option value="acre">একর (১০০ শতক)</option>
-        <option value="hectare">হেক্টর</option>
+        <option value="katha">কাঠা (১.৬৫ শতক)</option>
+        <option value="hectare">হেক্টর (২৪৭.১ শতক)</option>
       </select>
       <button class="btn-3d" onclick="calcFertilizerNow()">হিসাব করুন</button>
     </div>
@@ -7846,22 +7986,38 @@ function loadFertilizerFeature() {
   `);
   render3DFertilizerScene('fert-3d-canvas');
   updateFertilizerCardUI('urea');
+  calcFertilizerNow();
 }
 
 async function calcFertilizerNow() {
   const crop = document.getElementById('fertCrop').value;
+  const soil_type = document.getElementById('fertSoil')?.value || 'দোআঁশ';
   const areaVal = parseFloat(document.getElementById('fertArea').value);
   const unit = document.getElementById('fertUnit').value;
   if (isNaN(areaVal) || areaVal <= 0) return alert('সঠিক জমির পরিমাণ দিন');
 
-  const decimalArea = unit === 'bigha' ? areaVal * 33 : unit === 'acre' ? areaVal * 100 : unit === 'hectare' ? areaVal * 247.1 : areaVal;
-  const res = await callBackend('calculate_fertilizer', '/api/fertilizer', [crop, decimalArea, 'decimal'], { crop, area: decimalArea, unit: 'decimal' });
+  const decimalArea = unit === 'bigha' ? areaVal * 33 : unit === 'acre' ? areaVal * 100 : unit === 'katha' ? areaVal * 1.65 : unit === 'hectare' ? areaVal * 247.105 : areaVal;
+  const res = await callBackend('calculate_fertilizer', '/api/fertilizer', [crop, decimalArea, 'decimal', soil_type], { crop, area: decimalArea, unit: 'decimal', soil_type });
+  const costs = res.cost_breakdown || {};
   const entries = Object.entries(res.breakdown || {});
-  const rows = entries.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${v} কেজি</td></tr>`).join('');
+  const rows = entries.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${v} কেজি</td><td>৳${Math.round(costs[k] || 0).toLocaleString('bn-BD')}</td></tr>`).join('');
+  const schedHtml = (res.application_schedule || []).map(s => `<div style="margin-bottom:4px;">✅ <b>${s.stage}:</b> ${s.detail}</div>`).join('');
+  const remTitle = `${res.crop} ফসলে ২য় কিস্তি ইউরিয়া (${res.area_bigha || ''} বিঘা)`;
 
   document.getElementById('fertResult').innerHTML = `
-    <p style="margin-bottom:10px;"><b>${res.crop}</b> — ${res.area_decimal} শতক (${res.area_hectare} হেক্টর) জমির জন্য:</p>
-    <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>সারের নাম</th><th>প্রয়োজনীয় পরিমাণ</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="feat-stats" style="margin-bottom:10px;">
+      <div class="stat-box-3d"><div class="val">${res.area_decimal} শতক</div><div class="lbl">${res.area_bigha} বিঘা • ${res.area_hectare} হেক্টর</div></div>
+      <div class="stat-box-3d"><div class="val">৳${Math.round(res.total_cost_bdt || 0).toLocaleString('bn-BD')}</div><div class="lbl">সরকারি ভর্তুকি আনুমানিক খরচ (${res.soil_type || soil_type})</div></div>
+    </div>
+    <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>সারের নাম</th><th>প্রয়োজনীয় পরিমাণ</th><th>আনুমানিক দাম (৳)</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div style="margin-top:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(56,189,248,0.3);border-radius:12px;padding:12px;font-size:0.88rem;line-height:1.65;">
+      <div style="font-weight:700;color:#38bdf8;margin-bottom:6px;">📅 ৩ ধাপে সার প্রয়োগ রুটিন:</div>
+      ${schedHtml}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <button class="ctrl-pill active" onclick="if(window.addCalendarReminder) addCalendarReminder('${remTitle}')">⏰ ইউরিয়া কিস্তি রিমাইন্ডারে সেভ</button>
+        <button class="ctrl-pill" onclick="if(window.speakBangla) speakBangla('${res.crop} ফসলের ${res.area_bigha} বিঘা জমির সারের মোট খরচ প্রায় ${Math.round(res.total_cost_bdt || 0)} টাকা।')">🔊 হিসাব শুনুন</button>
+      </div>
+    </div>
   `;
   if (applyFertilizerType) {
     applyFertilizerType('urea');
@@ -7874,19 +8030,35 @@ async function loadMachineryFeature() {
   renderMachineryModal(data);
 }
 
+function updateMachineryQuotePreview() {
+  const m = document.getElementById('mMachine')?.value;
+  const d = Math.max(1, parseInt(document.getElementById('mDays')?.value, 10) || 1);
+  const spec = (window._machineryCatalog || {})[m];
+  const el = document.getElementById('machQuoteBox');
+  if (!spec || !el) return;
+  const weeks = Math.floor(d / 7);
+  const rem = d % 7;
+  const reg = spec.daily_rate * d;
+  const total = weeks * (spec.weekly_rate || spec.daily_rate * 7) + rem * spec.daily_rate;
+  const saved = Math.max(0, reg - total);
+  el.innerHTML = `💡 আনুমানিক ভাড়া: <b>৳${total.toLocaleString('bn-BD')}</b> (${d} দিন • ক্ষমতা: ${spec.capacity})${saved > 0 ? ` <span style="color:#4ade80;font-weight:700;">— সাপ্তাহিক ডিসকাউন্টে সাশ্রয় ৳${saved.toLocaleString('bn-BD')}!</span>` : ' — ৭ দিন বা তার বেশি নিলে সাপ্তাহিক ছাড় পাবেন'}`;
+}
+
 function renderMachineryModal(data, selectedMachine = null, triggerSuccess = false) {
   const machines = data.machines || {};
+  window._machineryCatalog = machines;
   const rentals = data.rentals || [];
   const machineKeys = Object.keys(machines);
   const activeMachine = selectedMachine || machineKeys[0] || 'ট্রাক্টর';
-  const opts = machineKeys.map(m => `<option value="${m}" ${m === activeMachine ? 'selected' : ''}>${m} (৳${machines[m].daily_rate}/দিন)</option>`).join('');
-  const rows = rentals.map(r => `<tr><td><b>${r.machine}</b></td><td>${r.renter}</td><td>${r.days} দিন</td><td>৳${r.total_cost}</td><td>${r.date}</td></tr>`).join('') || '<tr><td colspan="5">কোনো ভাড়া রেকর্ড নেই</td></tr>';
+  const opts = machineKeys.map(m => `<option value="${m}" ${m === activeMachine ? 'selected' : ''}>${m} (৳${machines[m].daily_rate}/দিন • সপ্তাহ ৳${machines[m].weekly_rate || '-'})</option>`).join('');
+  const rows = rentals.map(r => `<tr><td><b>${r.machine}</b></td><td>${r.renter}</td><td>${r.days} দিন</td><td>৳${r.total_cost}${r.discount_saved ? ` <span style="color:#4ade80;font-size:0.76rem;">(সাশ্রয় ৳${r.discount_saved})</span>` : ''}</td><td>${r.date}</td></tr>`).join('') || '<tr><td colspan="5">কোনো ভাড়া রেকর্ড নেই</td></tr>';
 
-  openModal('🚜 যন্ত্রপাতি ভাড়া', `
+  openModal('🚜 যন্ত্রপাতি ভাড়া ও সাপ্তাহিক প্যাকেজ', `
     <canvas id="machinery-3d-canvas" class="mini-3d-stage"></canvas>
+    <div id="machQuoteBox" style="font-size:0.86rem;color:#fde047;margin-bottom:8px;"></div>
     <div class="feat-form">
-      <select id="mMachine" class="feat-select" onchange="if(switchShowroomMachine) switchShowroomMachine(this.value)">${opts}</select>
-      <input id="mDays" class="feat-input" type="number" placeholder="কত দিন" value="1" />
+      <select id="mMachine" class="feat-select" onchange="updateMachineryQuotePreview();if(switchShowroomMachine) switchShowroomMachine(this.value)">${opts}</select>
+      <input id="mDays" class="feat-input" type="number" min="1" placeholder="কত দিন" value="1" oninput="updateMachineryQuotePreview()" />
       <input id="mRenter" class="feat-input" placeholder="রেন্টারের নাম" />
       <input id="mContact" class="feat-input" placeholder="মোবাইল নম্বর" />
       <input id="mLoc" class="feat-input" placeholder="এলাকা" />
@@ -7895,6 +8067,7 @@ function renderMachineryModal(data, selectedMachine = null, triggerSuccess = fal
     <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>যন্ত্রপাতি</th><th>গ্রাহক</th><th>সময়</th><th>মোট খরচ</th><th>তারিখ</th></tr></thead><tbody>${rows}</tbody></table></div>
   `);
 
+  updateMachineryQuotePreview();
   render3DMachineryShowroom('machinery-3d-canvas', activeMachine, triggerSuccess);
 }
 
@@ -7937,18 +8110,45 @@ async function loadSeedsFeature(query = '') {
 
 // --- Feature 7: Loan Eligibility Checker ---
 function loadLoanFeature() {
-  openModal('💳 কৃষি ঋণ যোগ্যতা চেকার', `
+  openModal('💳 কৃষি ঋণ যোগ্যতা ও মাসিক কিস্তি (EMI) চেকার', `
     <canvas id="loan-3d-canvas" class="mini-3d-stage"></canvas>
     <div class="feat-form">
-      <input id="loanAge" class="feat-input" type="number" placeholder="বয়স (১৮-৬৫)" />
-      <input id="loanLand" class="feat-input" type="number" placeholder="জমির পরিমাণ (শতক)" />
-      <input id="loanExp" class="feat-input" type="number" placeholder="অভিজ্ঞতা (বছর)" />
-      <input id="loanPrev" class="feat-input" type="number" placeholder="পূর্ববর্তী ঋণ (টাকা)" value="0" />
-      <button class="btn-3d" onclick="checkLoanNow()">যাচাই করুন</button>
+      <div class="field-box">
+        <label for="loanAge">কৃষকের বয়স (১৮–৬৫ বছর)</label>
+        <input id="loanAge" class="feat-input" type="number" placeholder="যেমন: 32" value="32" />
+      </div>
+      <div class="field-box">
+        <label for="loanLand">নিজ/চাষের জমি (শতক • ১ বিঘা = ৩৩)</label>
+        <input id="loanLand" class="feat-input" type="number" placeholder="যেমন: 66" value="66" />
+      </div>
+      <div class="field-box">
+        <label for="loanExp">কৃষি অভিজ্ঞতা (বছর)</label>
+        <input id="loanExp" class="feat-input" type="number" placeholder="যেমন: 5" value="5" />
+      </div>
+      <div class="field-box">
+        <label for="loanPrev">আগের বকেয়া কৃষি ঋণ (টাকা)</label>
+        <input id="loanPrev" class="feat-input" type="number" placeholder="না থাকলে 0" value="0" />
+      </div>
+      <div class="field-box">
+        <label for="loanRate">ঋণের ধরন ও সুদের হার</label>
+        <select id="loanRate" class="feat-select">
+          <option value="4">৪% সুদ (বিশেষ কৃষি ঋণ — ডাল/মসলা/তেলবীজ)</option>
+          <option value="8">৮% সুদ (সাধারণ শস্য ও কৃষি ঋণ)</option>
+        </select>
+      </div>
+      <div class="field-box">
+        <label for="loanTenure">পরিশোধের মেয়াদ (মাস)</label>
+        <select id="loanTenure" class="feat-select">
+          <option value="12">১২ মাস (১ বছর)</option>
+          <option value="24">২৪ মাস (২ বছর)</option>
+        </select>
+      </div>
+      <button class="btn-3d" onclick="checkLoanNow()">💳 যাচাই ও কিস্তি হিসাব</button>
     </div>
     <div id="loanResult"></div>
   `);
   render3DLoanGaugeScene('loan-3d-canvas');
+  checkLoanNow();
 }
 
 async function checkLoanNow() {
@@ -7956,13 +8156,24 @@ async function checkLoanNow() {
   const land_area = parseFloat(document.getElementById('loanLand').value) || 0;
   const experience = parseInt(document.getElementById('loanExp').value) || 0;
   const previous_loans = parseFloat(document.getElementById('loanPrev').value) || 0;
+  const interest_rate = parseFloat(document.getElementById('loanRate')?.value) || 4.0;
+  const tenure_months = parseInt(document.getElementById('loanTenure')?.value) || 12;
 
-  const res = await callBackend('check_loan', '/api/loan-check', [age, land_area, experience, previous_loans], { age, land_area, experience, previous_loans });
+  const res = await callBackend(
+    'check_loan',
+    '/api/loan-check',
+    [age, land_area, experience, previous_loans, interest_rate, tenure_months],
+    { age, land_area, experience, previous_loans, interest_rate, tenure_months }
+  );
+  const emi = res.emi_selected || {};
   const badge = res.is_eligible
-    ? `<div class="stat-box-3d"><div class="val">✅ যোগ্য (সর্বোচ্চ ৳${Math.round(res.max_loan).toLocaleString('bn-BD')})</div><div class="lbl">কৃষি ঋণের অবস্থা</div></div>`
-    : `<div class="stat-box-3d" style="border-color:#ef4444;"><div class="val" style="color:#ef4444;">❌ অযোগ্য</div><div class="lbl">শর্তাবলী পূরণ হয়নি</div></div>`;
+    ? `<div class="feat-stats">
+         <div class="stat-box-3d"><div class="val">✅ ৳${Math.round(res.max_loan).toLocaleString('bn-BD')}</div><div class="lbl">নিট প্রাপ্য ঋণ (মোট সীমা ৳${Math.round(res.gross_max_loan || res.max_loan).toLocaleString('bn-BD')})</div></div>
+         <div class="stat-box-3d"><div class="val">৳${Math.round(emi.monthly_emi || 0).toLocaleString('bn-BD')} / মাস</div><div class="lbl">${interest_rate}% সুদে ${tenure_months} মাসের কিস্তি (মোট সুদ ৳${Math.round(emi.total_interest || 0).toLocaleString('bn-BD')})</div></div>
+       </div>`
+    : `<div class="stat-box-3d" style="border-color:#ef4444;"><div class="val" style="color:#ef4444;">❌ অযোগ্য</div><div class="lbl">নিচের শর্তাবলী দেখুন</div></div>`;
   const reasons = (res.reasons || []).map(r => `<li>${r}</li>`).join('');
-  document.getElementById('loanResult').innerHTML = `${badge}<ul style="padding-left:18px;margin-top:10px;">${reasons}</ul>`;
+  document.getElementById('loanResult').innerHTML = `${badge}<ul style="padding-left:18px;margin-top:10px;line-height:1.7;">${reasons}</ul>`;
 
   if (triggerLoanScoreAnim) {
     const score = res.is_eligible ? Math.min(1, 0.72 + (res.max_loan / 120000) * 0.28) : 0.22;
@@ -7977,8 +8188,12 @@ async function loadRotationFeature() {
 }
 
 window._rotTemplates = {};
+window._rotBenefits = {};
 function onRotationPlanSelectChange(planKey) {
   const crops = window._rotTemplates[planKey];
+  const ben = window._rotBenefits[planKey] || '';
+  const bEl = document.getElementById('rotBenefitTip');
+  if (bEl) bEl.textContent = ben ? `🌱 মাটির উপকারিতা: ${ben}` : '';
   if (crops && updateRotationPlanLabels) {
     updateRotationPlanLabels(crops);
   } else if (rotateToSeason) {
@@ -7987,40 +8202,109 @@ function onRotationPlanSelectChange(planKey) {
 }
 
 function renderRotationModal(data) {
-  const templates = data.templates || {};
+  const templates = (data.templates && Object.keys(data.templates).length) ? data.templates : (window._rotTemplates || {});
   window._rotTemplates = templates;
+  window._rotBenefits = (data.benefits && Object.keys(data.benefits).length) ? data.benefits : (window._rotBenefits || {});
   const plans = data.plans || [];
-  const firstKey = Object.keys(templates)[0];
-  const initialSeasons = firstKey ? templates[firstKey] : ['ধান', 'সরিষা/ডাল', 'সবজি'];
-  const opts = Object.keys(templates).map(k => `<option value="${k}">${k} (${templates[k].join(' → ')})</option>`).join('');
-  const rows = plans.map(p => `<tr><td><b>${p.field}</b></td><td>${(p.rotation || []).join(' → ')}</td><td>${p.start_year}</td></tr>`).join('') || '<tr><td colspan="3">কোনো পরিকল্পনা সেভ করা নেই</td></tr>';
+  const keys = Object.keys(templates);
+  const selectedKey = (data.selected_plan && templates[data.selected_plan]) ? data.selected_plan : (keys[0] || '');
+  const initialSeasons = selectedKey ? templates[selectedKey] : ['ধান', 'সরিষা/ডাল', 'সবজি'];
+  const firstBen = selectedKey ? (window._rotBenefits[selectedKey] || '') : '';
+  const opts = keys.map(k => `<option value="${k}" ${k === selectedKey ? 'selected' : ''}>${k} (${templates[k].join(' → ')})</option>`).join('');
+  const curYr = new Date().getFullYear();
+  const rows = plans.map(p => {
+    const rot = p.rotation || [];
+    const idx = rot.length ? (((curYr - (Number(p.start_year) || curYr)) % rot.length) + rot.length) % rot.length : 0;
+    const activeCrop = rot[idx] || '-';
+    return `
+      <tr>
+        <td><b>${p.field}</b></td>
+        <td>${rot.join(' → ')}</td>
+        <td>${p.start_year} <span style="color:#4ade80;font-size:0.78rem;">(${curYr}: ${activeCrop})</span></td>
+        <td><button class="btn-3d red" style="padding:4px 8px;font-size:0.75rem;" onclick="deleteRotationRow(${p.id})">✕</button></td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="4">কোনো পরিকল্পনা সেভ করা নেই</td></tr>';
 
-  openModal('🔄 ফসল রোটেশন পরিকল্পনা', `
-    <div style="display:flex;justify-content:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
-      <button class="btn-3d" style="padding:7px 14px;font-size:0.84rem;" onclick="if(rotateToSeason) rotateToSeason(0)">🌾 মৌসুম ১</button>
-      <button class="btn-3d orange" style="padding:7px 14px;font-size:0.84rem;" onclick="if(rotateToSeason) rotateToSeason(1)">🌼 মৌসুম ২ (শিম/সরিষা)</button>
-      <button class="btn-3d" style="padding:7px 14px;font-size:0.84rem;background:linear-gradient(135deg,#10b981,#059669);" onclick="if(rotateToSeason) rotateToSeason(2)">🥬 মৌসুম ৩ (সবজি)</button>
+  openModal('🔄 ফসল রোটেশন পরিকল্পনা ও AI শস্য-বিন্যাস', `
+    <div style="display:flex;justify-content:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+      <button class="btn-3d" style="padding:7px 14px;font-size:0.84rem;" onclick="if(rotateToSeason) rotateToSeason(0)">🌾 মৌসুম ১ (${initialSeasons[0] || 'ধান'})</button>
+      <button class="btn-3d orange" style="padding:7px 14px;font-size:0.84rem;" onclick="if(rotateToSeason) rotateToSeason(1)">🌼 মৌসুম ২ (${initialSeasons[1] || 'ডাল/আলু'})</button>
+      <button class="btn-3d" style="padding:7px 14px;font-size:0.84rem;background:linear-gradient(135deg,#10b981,#059669);" onclick="if(rotateToSeason) rotateToSeason(2)">🥬 মৌসুম ৩ (${initialSeasons[2] || 'সবজি'})</button>
+      <button class="btn-3d" style="padding:7px 14px;font-size:0.84rem;background:linear-gradient(135deg,#2563eb,#7c3aed);" onclick="askRotationAI()">🤖 AI ফসল-চক্র পরামর্শ</button>
     </div>
     <canvas id="rotation-3d-canvas" class="mini-3d-stage"></canvas>
+    <div id="rotBenefitTip" style="font-size:0.86rem;color:#86efac;margin-bottom:8px;">${firstBen ? '🌱 মাটির উপকারিতা: ' + firstBen : ''}</div>
+    <div id="rotAIAdviceBox" class="ai-insight-box" style="display:none;margin-bottom:10px;"></div>
     <div class="feat-form">
-      <input id="rotField" class="feat-input" placeholder="জমির নাম" />
-      <select id="rotPlan" class="feat-select" onchange="onRotationPlanSelectChange(this.value)">${opts}</select>
-      <input id="rotYear" class="feat-input" type="number" value="2026" />
+      <div class="field-box">
+        <label for="rotField">জমির / প্লটের নাম</label>
+        <input id="rotField" class="feat-input" placeholder="যেমন: উত্তর মাঠ (১ বিঘা)" />
+      </div>
+      <div class="field-box">
+        <label for="rotPlan">ফসলের রোটেশন চক্র নির্বাচন</label>
+        <select id="rotPlan" class="feat-select" onchange="onRotationPlanSelectChange(this.value)">${opts}</select>
+      </div>
+      <div class="field-box">
+        <label for="rotYear">শুরুর বছর</label>
+        <input id="rotYear" class="feat-input" type="number" placeholder="যেমন: 2026" value="2026" />
+      </div>
       <button class="btn-3d" onclick="saveRotationPlan()">+ পরিকল্পনা যোগ করুন</button>
     </div>
-    <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>জমি</th><th>ফসল চক্র</th><th>শুরু বছর</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="feat-table-wrap"><table class="feat-table"><thead><tr><th>জমি</th><th>৩-মৌসুমের ফসল চক্র</th><th>শুরু বছর ও চলতি ফসল</th><th>মুছুন</th></tr></thead><tbody>${rows}</tbody></table></div>
   `);
 
   render3DCropRotationWheel('rotation-3d-canvas', initialSeasons);
 }
 
 async function saveRotationPlan() {
-  const field_name = document.getElementById('rotField').value.trim();
-  const plan_name = document.getElementById('rotPlan').value;
-  const start_year = parseInt(document.getElementById('rotYear').value) || 2026;
-  if (!field_name) return alert('জমির নাম লিখুন');
+  const field_name = document.getElementById('rotField')?.value.trim();
+  const plan_name = document.getElementById('rotPlan')?.value || Object.keys(window._rotTemplates || {})[0] || 'ধান-আলু';
+  const start_year = parseInt(document.getElementById('rotYear')?.value, 10) || 2026;
+  if (!field_name) {
+    alert('অনুগ্রহ করে জমির নাম লিখুন (যেমন: দক্ষিণ ক্ষেত)');
+    document.getElementById('rotField')?.focus();
+    return;
+  }
   const data = await callBackend('add_rotation_plan', '/api/rotations', [field_name, plan_name, start_year], { field_name, plan_name, start_year });
   renderRotationModal(data);
+}
+
+async function deleteRotationRow(id) {
+  const r = await fetch(`/api/rotations/${id}`, { method: 'DELETE' });
+  const data = await r.json();
+  renderRotationModal(data);
+}
+
+async function askRotationAI() {
+  const box = document.getElementById('rotAIAdviceBox');
+  if (!box) return;
+  box.style.display = 'block';
+  box.innerHTML = '🤖 AI কৃষিবিদ আপনার জমি ও মাটি অনুযায়ী সেরা ফসল রোটেশন চক্র তৈরি করছে...';
+  const field_name = document.getElementById('rotField')?.value.trim() || '';
+  const soil = document.getElementById('soil')?.value || 'দোআঁশ';
+  const division = document.getElementById('division')?.value || 'ঢাকা';
+  try {
+    const r = await fetch('/api/rotations/ai-advice', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ field_name, soil, division })
+    });
+    const res = await r.json();
+    if (!res.success) {
+      box.innerHTML = `<span style="color:#f87171;">⚠️ ${res.error}</span>`;
+      return;
+    }
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <b style="color:#4ade80;">✨ AI কৃষিবিদের ৩-মৌসুম রোটেশন পরামর্শ:</b>
+        <button class="ctrl-pill active" onclick="if(window.speakBangla) speakBangla(document.getElementById('rotAIText').innerText)">🔊 শুনুন</button>
+      </div>
+      <div id="rotAIText" style="white-space:pre-wrap;line-height:1.7;">${res.analysis}</div>
+    `;
+  } catch (e) {
+    box.innerHTML = `<span style="color:#f87171;">❌ ত্রুটি: ${e.message}</span>`;
+  }
 }
 
 // --- Feature 9: Video Library ---
@@ -8051,14 +8335,26 @@ async function loadVideoFeature(category = 'সব') {
 
 // --- Feature 10: Report Export ---
 function loadReportFeature() {
-  openModal('📤 রিপোর্ট এক্সপোর্ট', `
+  const saved = window._lastProfitSummary || { cost: 28000, income: 50000 };
+  openModal('📤 রিপোর্ট এক্সপোর্ট ও প্রিন্ট', `
     <canvas id="report-3d-canvas" class="mini-3d-stage"></canvas>
     <div class="feat-form">
-      <select id="repType" class="feat-select" onchange="if(updateReportDocHeader) updateReportDocHeader(this.options[this.selectedIndex].text)">
-        <option value="farming">চাষাবাদ পরিকল্পনা রিপোর্ট</option>
-        <option value="production">উৎপাদন রেকর্ড রিপোর্ট</option>
-        <option value="financial">আর্থিক সারসংক্ষেপ রিপোর্ট</option>
-      </select>
+      <div class="field-box">
+        <label for="repType">রিপোর্টের ধরন নির্বাচন</label>
+        <select id="repType" class="feat-select" onchange="if(updateReportDocHeader) updateReportDocHeader(this.options[this.selectedIndex].text)">
+          <option value="farming">চাষাবাদ পরিকল্পনা রিপোর্ট</option>
+          <option value="production">উৎপাদন রেকর্ড রিপোর্ট</option>
+          <option value="financial">আর্থিক সারসংক্ষেপ রিপোর্ট</option>
+        </select>
+      </div>
+      <div class="field-box">
+        <label for="repCost">মোট উৎপাদন খরচ (টাকা)</label>
+        <input id="repCost" class="feat-input" type="number" placeholder="যেমন: 28000" value="${Math.round(saved.cost || 28000)}" />
+      </div>
+      <div class="field-box">
+        <label for="repRev">মোট বিক্রয় আয় (টাকা)</label>
+        <input id="repRev" class="feat-input" type="number" placeholder="যেমন: 50000" value="${Math.round(saved.income || 50000)}" />
+      </div>
       <button class="btn-3d" onclick="generateReportNow()">📄 রিপোর্ট তৈরি করুন</button>
     </div>
     <div id="repOutput"></div>
@@ -8070,18 +8366,22 @@ async function generateReportNow() {
   if (triggerReportExportAnim) triggerReportExportAnim();
   const report_type = document.getElementById('repType').value;
   const params = {
-    division: document.getElementById('division').value || 'ঢাকা',
-    district: document.getElementById('district').value || 'ঢাকা',
-    soil: document.getElementById('soil').value || 'দোআঁশ',
-    season: document.getElementById('season').value || 'রবি',
-    cost: 25000,
-    revenue: 48000
+    division: document.getElementById('division')?.value || 'ঢাকা',
+    district: document.getElementById('district')?.value || 'ঢাকা',
+    soil: document.getElementById('soil')?.value || 'দোআঁশ',
+    season: document.getElementById('season')?.value || 'রবি',
+    crop: document.getElementById('cropSearchInput')?.value.trim() || 'ধান',
+    cost: parseFloat(document.getElementById('repCost')?.value) || 0,
+    revenue: parseFloat(document.getElementById('repRev')?.value) || 0
   };
   const res = await callBackend('generate_report', '/api/report', [report_type, params], { report_type, params });
   const text = res.report || '';
   document.getElementById('repOutput').innerHTML = `
     <div class="report-preview" id="repText">${text}</div>
-    <button class="btn-3d" style="margin-top:12px;" onclick="downloadReportText()">⬇️ .txt ফাইল ডাউনলোড করুন</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+      <button class="btn-3d" onclick="downloadReportText()">⬇️ .txt ফাইল ডাউনলোড</button>
+      <button class="btn-3d orange" onclick="window.print()">🖨️ প্রিন্ট / PDF সেভ</button>
+    </div>
   `;
 }
 

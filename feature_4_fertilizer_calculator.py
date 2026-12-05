@@ -106,8 +106,8 @@ def open_fertilizer_calculator_window(root):
             hectare = hectare_entry.get().strip()
             
             if decimal and not hectare:
-                # দশমিক থেকে হেক্টার
-                area_hectare = float(decimal) / 100
+                # দশমিক (শতক) থেকে হেক্টর (১ হেক্টর = ২৪৭.১০৫ শতক)
+                area_hectare = float(decimal) / 247.105
             elif hectare and not decimal:
                 area_hectare = float(hectare)
             elif decimal and hectare:
@@ -123,7 +123,7 @@ def open_fertilizer_calculator_window(root):
             
             output = f"""
 🌾 ফসল: {crop}
-📏 জমির পরিমাণ: {area_hectare:.2f} হেক্টর ({area_hectare * 100:.0f} দশমিক)
+📏 জমির পরিমাণ: {area_hectare:.3f} হেক্টর ({area_hectare * 247.105:.1f} দশমিক / {area_hectare * 247.105 / 33.0:.2f} বিঘা)
 
 {'='*60}
 📊 প্রয়োজনীয় সার পরিমাণ:

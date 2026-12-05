@@ -8,6 +8,8 @@ WebView-based application serving the modern agriculture dashboard
 import os
 import sys
 import subprocess
+import time
+import urllib.request
 import webview
 from pathlib import Path
 import json
@@ -24,8 +26,63 @@ for file in [INDEX_FILE, STYLES_FILE, SCRIPT_FILE]:
     if not file.exists():
         print(f"⚠️ Warning: {file.name} not found in {BASE_DIR}")
 
+DIVISION_COORDS = {
+    "ঢাকা": (23.8103, 90.4125),
+    "চট্টগ্রাম": (22.3569, 91.7832),
+    "রাজশাহী": (24.3745, 88.6042),
+    "খুলনা": (22.8456, 89.5403),
+    "সিলেট": (24.8949, 91.8687),
+    "রংপুর": (25.7439, 89.2752),
+    "বরিশাল": (22.7010, 90.3535),
+    "ময়মনসিংহ": (24.7471, 90.4203),
+}
+
+DIVISION_OFFICES = {
+    "ঢাকা": [
+        {"name": "ঢাকা জেলা কৃষি সম্প্রসারণ অফিস (খামারবাড়ি)", "distance": "২.৫ কিমি", "phone": "০২-৫৫০০১২৩"},
+        {"name": "নারায়ণগঞ্জ উপজেলা কৃষি অফিস", "distance": "১৬ কিমি", "phone": "০২-৭৭১০০৫০"},
+        {"name": "গাজীপুর জেলা কৃষি অফিস (জয়দেবপুর)", "distance": "২৮ কিমি", "phone": "০২-৯২৩০০৫২"},
+    ],
+    "চট্টগ্রাম": [
+        {"name": "চট্টগ্রাম জেলা কৃষি সম্প্রসারণ অফিস (আগ্রাবাদ)", "distance": "৩.০ কিমি", "phone": "০৩১-৭২১৪৫০"},
+        {"name": "কুমিল্লা আঞ্চলিক কৃষি গবেষণা কেন্দ্র", "distance": "৯৫ কিমি", "phone": "০৮১-৬৮৯১০"},
+        {"name": "পটিয়া উপজেলা কৃষি অফিস", "distance": "২০ কিমি", "phone": "০৩০৩৫-৫৬১২৩"},
+    ],
+    "রাজশাহী": [
+        {"name": "রাজশাহী জেলা কৃষি সম্প্রসারণ অফিস", "distance": "২.১ কিমি", "phone": "০৭২১-৭৭২৩১০"},
+        {"name": "বগুড়া আঞ্চলিক উদ্যানতত্ত্ব কেন্দ্র (বারি)", "distance": "৭৮ কিমি", "phone": "০৫১-৬৫৭২০"},
+        {"name": "নাটোর উপজেলা কৃষি অফিস", "distance": "৪০ কিমি", "phone": "০৭৭১-৬২৪৫০"},
+    ],
+    "খুলনা": [
+        {"name": "খুলনা জেলা কৃষি সম্প্রসারণ অফিস (দৌলতপুর)", "distance": "২.৮ কিমি", "phone": "০৪১-৭৬২৩১০"},
+        {"name": "যশোর আঞ্চলিক কৃষি গবেষণা কেন্দ্র", "distance": "৫৫ কিমি", "phone": "০৪২১-৬৮৩২০"},
+        {"name": "সাতক্ষীরা উপজেলা কৃষি অফিস", "distance": "৬০ কিমি", "phone": "০৪৭১-৬৩২২০"},
+    ],
+    "সিলেট": [
+        {"name": "সিলেট জেলা কৃষি সম্প্রসারণ অফিস (আম্বরখানা)", "distance": "২.২ কিমি", "phone": "০৮২১-৭১৬৫৪০"},
+        {"name": "হবিগঞ্জ আঞ্চলিক ধান গবেষণা কেন্দ্র", "distance": "৬৮ কিমি", "phone": "০৮৩১-৫২৩৪০"},
+        {"name": "সুনামগঞ্জ উপজেলা কৃষি অফিস", "distance": "৬২ কিমি", "phone": "০৮৭১-৬১৫২০"},
+    ],
+    "রংপুর": [
+        {"name": "রংপুর আঞ্চলিক কৃষি সম্প্রসারণ অফিস", "distance": "২.০ কিমি", "phone": "০৫২১-৬২৩৫০"},
+        {"name": "দিনাজপুর গম ও ভুট্টা গবেষণা ইনস্টিটিউট", "distance": "৬৫ কিমি", "phone": "০৫৩১-৬৩৩৪০"},
+        {"name": "গাইবান্ধা উপজেলা কৃষি অফিস", "distance": "৫২ কিমি", "phone": "০৫৪১-৬১৪৫০"},
+    ],
+    "বরিশাল": [
+        {"name": "বরিশাল আঞ্চলিক কৃষি গবেষণা কেন্দ্র (রহমতপুর)", "distance": "৪.৫ কিমি", "phone": "০৪৩১-৬২৪৫০"},
+        {"name": "পটুয়াখালী জেলা কৃষি অফিস", "distance": "৪২ কিমি", "phone": "০৪৪১-৬২৩১০"},
+        {"name": "ভোলা উপজেলা কৃষি অফিস", "distance": "৫৮ কিমি", "phone": "০৪৯১-৬১২৪০"},
+    ],
+    "ময়মনসিংহ": [
+        {"name": "ময়মনসিংহ জেলা কৃষি সম্প্রসারণ অফিস ও বিনা", "distance": "৩.২ কিমি", "phone": "০৯১-৬৫৪৩০"},
+        {"name": "বাংলাদেশ কৃষি বিশ্ববিদ্যালয় (বাকৃবি) সম্প্রসারণ কেন্দ্র", "distance": "৪.৮ কিমি", "phone": "০৯১-৬৭৪০০"},
+        {"name": "জামালপুর আঞ্চলিক কৃষি গবেষণা কেন্দ্র", "distance": "৫৪ কিমি", "phone": "০৯৮১-৬৩৫২০"},
+    ],
+}
+
 class CropAssistantAPI(FeaturesBackend):
     """API backend for crop assistant functionality"""
+    _weather_cache = {}
     
     def __init__(self):
         self.crop_data = self._load_crop_data()
@@ -78,59 +135,179 @@ class CropAssistantAPI(FeaturesBackend):
             'harvestTime': 'জুন-আগস্ট'
         }
     
-    def get_weather(self):
-        """Get weather information"""
-        return {
-            'temp': '২৮°C',
-            'condition': 'আংশিক মেঘলা',
-            'humidity': '৬৫%',
-            'windSpeed': '১২ কিমি/ঘন্টা',
-            'forecast': 'পরবর্তী ২ দিন বৃষ্টির সম্ভাবনা',
-            'uvIndex': 'মধ্যম',
-            'pressure': '১০১৩ মিলিবার'
-        }
+    def get_weather(self, division="ঢাকা"):
+        """Get real-time weather from Open-Meteo for BD division with fast cache and offline fallback"""
+        div = (division or "ঢাকা").strip() or "ঢাকা"
+        lat, lon = DIVISION_COORDS.get(div, DIVISION_COORDS["ঢাকা"])
+        now = time.time()
+        cached = CropAssistantAPI._weather_cache.get(div)
+        if cached and (now - cached["ts"] < 600):
+            return cached["data"]
+
+        data = None
+        try:
+            url = (
+                f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
+                "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,surface_pressure,precipitation"
+                "&daily=precipitation_probability_max&timezone=Asia%2FDhaka&forecast_days=3"
+            )
+            req = urllib.request.Request(url, headers={"User-Agent": "SmartFarmingBD/2.0"})
+            with urllib.request.urlopen(req, timeout=2.5) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+            cur = raw.get("current") or {}
+            daily = raw.get("daily") or {}
+            temp_c = round(float(cur.get("temperature_2m", 28)))
+            hum_pct = round(float(cur.get("relative_humidity_2m", 65)))
+            wind_kmh = round(float(cur.get("wind_speed_10m", 10)))
+            press_hpa = round(float(cur.get("surface_pressure", 1012)))
+            wcode = int(cur.get("weather_code", 1))
+            rain_probs = daily.get("precipitation_probability_max") or [20]
+            rain_prob = int(max(rain_probs[:2]) if rain_probs else 20)
+
+            if wcode in (0, 1):
+                cond, wmode = "পরিষ্কার রোদ", "sunny"
+            elif wcode in (2, 3, 45, 48):
+                cond, wmode = "আংশিক মেঘলা", "cloudy"
+            elif wcode >= 51:
+                cond, wmode = "বৃষ্টি ও আর্দ্র", "rainy"
+            else:
+                cond, wmode = "স্বাভাবিক", "sunny"
+            if wind_kmh >= 20 and wmode != "rainy":
+                wmode = "windy"
+
+            spray_ok = (rain_prob < 50) and (wind_kmh <= 18) and (wmode != "rainy")
+            spray_advice = (
+                "✅ আজ সকাল/বিকেলে সার ও বালাইনাশক স্প্রে করা নিরাপদ"
+                if spray_ok
+                else "⚠️ বৃষ্টি বা দমকা বাতাসের সম্ভাবনা — আজ সার/কীটনাশক স্প্রে স্থগিত রাখুন"
+            )
+            irrig_advice = (
+                "💧 হালকা সেচের প্রয়োজন হতে পারে (মাটির আর্দ্রতা পরীক্ষা করুন)"
+                if (rain_prob < 40 and hum_pct < 72)
+                else "🌧️ পর্যাপ্ত আর্দ্রতা বা বৃষ্টির সম্ভাবনা — অতিরিক্ত সেচ আপাতত বন্ধ রাখুন"
+            )
+            est_moisture = max(35, min(92, round(hum_pct * 0.78 + rain_prob * 0.18)))
+
+            data = {
+                "division": div,
+                "source": "লাইভ Open-Meteo",
+                "temp": f"{temp_c}°C",
+                "temp_num": temp_c,
+                "condition": cond,
+                "weatherMode": wmode,
+                "humidity": f"{hum_pct}%",
+                "humidity_num": hum_pct,
+                "windSpeed": f"{wind_kmh} কিমি/ঘন্টা",
+                "wind_num": wind_kmh,
+                "rainProb": f"{rain_prob}%",
+                "rain_prob_num": rain_prob,
+                "estSoilMoisture": f"{est_moisture}%",
+                "forecast": f"আগামী ৪৮ ঘণ্টায় বৃষ্টির সম্ভাবনা {rain_prob}%",
+                "uvIndex": "মধ্যম" if temp_c < 33 else "উচ্চ",
+                "pressure": f"{press_hpa} মিলিবার",
+                "sprayAdvice": spray_advice,
+                "irrigationAdvice": irrig_advice,
+            }
+        except Exception:
+            data = {
+                "division": div,
+                "source": "আঞ্চলিক গড় ডেটা",
+                "temp": "২৮°C",
+                "temp_num": 28,
+                "condition": "আংশিক মেঘলা",
+                "weatherMode": "sunny",
+                "humidity": "৬৫%",
+                "humidity_num": 65,
+                "windSpeed": "১২ কিমি/ঘন্টা",
+                "wind_num": 12,
+                "rainProb": "২৫%",
+                "rain_prob_num": 25,
+                "estSoilMoisture": "৬৪%",
+                "forecast": "পরবর্তী ২ দিন হালকা বৃষ্টির সম্ভাবনা",
+                "uvIndex": "মধ্যম",
+                "pressure": "১০১৩ মিলিবার",
+                "sprayAdvice": "✅ বাতাস কম থাকায় সকাল/বিকেলে স্প্রে নিরাপদ",
+                "irrigationAdvice": "💧 সকাল ০৬:৩০ মিনিটে হালকা সেচ উপযোগী",
+            }
+        CropAssistantAPI._weather_cache[div] = {"ts": now, "data": data}
+        return data
     
     def get_market_prices(self):
         """Get current market prices"""
         return {
             'crops': [
-                {'name': 'ধান (খোসা ছাড়া)', 'price': '১৮০০-২০০০ টাকা/মণ', 'numeric': 1900},
-                {'name': 'গম', 'price': '২১০০-২৩০০ টাকা/মণ', 'numeric': 2200},
-                {'name': 'ভুট্টা', 'price': '১৪৫০-১৬০০ টাকা/মণ', 'numeric': 1525},
-                {'name': 'আলু', 'price': '৩০-৩৫ টাকা/কেজি', 'numeric': 32},
-                {'name': 'টমেটো (সবজি)', 'price': '৪৫-৫৫ টাকা/কেজি', 'numeric': 50},
-                {'name': 'বেগুন ও মরিচ', 'price': '৫০-৭০ টাকা/কেজি', 'numeric': 60},
-                {'name': 'পেঁয়াজ', 'price': '৬০-৭৫ টাকা/কেজি', 'numeric': 68}
+                {'name': 'ধান (খোসা ছাড়া)', 'price': '১৮০০-২০০০ টাকা/মণ', 'numeric': 1900, 'unit': 'মণ'},
+                {'name': 'গম', 'price': '২১০০-২৩০০ টাকা/মণ', 'numeric': 2200, 'unit': 'মণ'},
+                {'name': 'ভুট্টা', 'price': '১৪৫০-১৬০০ টাকা/মণ', 'numeric': 1525, 'unit': 'মণ'},
+                {'name': 'আলু', 'price': '৩০-৩৫ টাকা/কেজি', 'numeric': 32, 'unit': 'কেজি'},
+                {'name': 'টমেটো (সবজি)', 'price': '৪৫-৫৫ টাকা/কেজি', 'numeric': 50, 'unit': 'কেজি'},
+                {'name': 'বেগুন ও মরিচ', 'price': '৫০-৭০ টাকা/কেজি', 'numeric': 60, 'unit': 'কেজি'},
+                {'name': 'পেঁয়াজ', 'price': '৬০-৭৫ টাকা/কেজি', 'numeric': 68, 'unit': 'কেজি'}
             ],
-            'lastUpdated': '৩০ মিনিট আগে'
+            'lastUpdated': 'হালনাগাদ বাজার তথ্য'
         }
 
-    def get_full_dashboard_summary(self):
-        """Complete real dashboard summary combining SQLite, features, weather & market"""
+    def get_full_dashboard_summary(self, division="ঢাকা"):
+        """Complete real dashboard summary combining SQLite, features, live weather & market"""
         base = self.get_dashboard_summary()
-        base['weather'] = self.get_weather()
+        use_div = (division or base.get("farmer", {}).get("division") or "ঢাকা").strip() or "ঢাকা"
+        w = self.get_weather(use_div)
+        base['weather'] = w
         base['market'] = self.get_market_prices()
         base['fertilizer_crops'] = self.get_fertilizer_crops().get('crops', [])
+        base['irrigation'] = {
+            "soil_moisture": w.get("estSoilMoisture", "৬৪%"),
+            "next_schedule": w.get("irrigationAdvice", "সকাল ০৬:৩০ (হালকা সেচ)"),
+            "pump_status": "প্রস্তুত",
+        }
         return base
     
-    def get_nearby_offices(self):
-        """Get nearby agriculture offices"""
-        return {
-            'offices': [
-                {'name': 'ঢাকা জেলা কৃষি সম্প্রসারণ অফিস', 'distance': '২.৫ কিমি', 'phone': '০২-৫৫০০১২৩'},
-                {'name': 'নারায়ণগঞ্জ উপজেলা কৃষি অফিস', 'distance': '৫.২ কিমি', 'phone': '০২-৭৭১০০৫০'},
-                {'name': 'গাজীপুর জেলা কৃষি অফিস', 'distance': '৮.৭ কিমি', 'phone': '০২-৯২৩০০৫২'}
-            ]
-        }
+    def get_nearby_offices(self, division="", district=""):
+        """Get division/district-aware Bangladesh DAE agriculture offices + Helpline 16123"""
+        div = (division or "").strip()
+        offices = list(DIVISION_OFFICES.get(div, DIVISION_OFFICES["ঢাকা"]))
+        offices.append({
+            "name": "জাতীয় কৃষি কল সেন্টার (কৃষি তথ্য সার্ভিস)",
+            "distance": "হেল্পলাইন",
+            "phone": "১৬১২৩ (২৪ ঘণ্টা)",
+        })
+        return {"division": div or "ঢাকা", "offices": offices}
     
-    def calculate_profit(self, income, cost):
-        """Calculate profit from income and cost"""
-        profit = income - cost
+    def calculate_profit(self, income=0, cost=0, cost_items=None, yield_maund=0, price_per_maund=0, area_bigha=1):
+        """Calculate detailed profit, ROI%, break-even price per maund, and per-bigha metrics"""
+        inc = float(income or 0)
+        cst = float(cost or 0)
+        ym = float(yield_maund or 0)
+        ppm = float(price_per_maund or 0)
+        bigha = max(0.01, float(area_bigha or 1))
+
+        if isinstance(cost_items, dict) and any(float(v or 0) > 0 for v in cost_items.values()):
+            cst = sum(max(0.0, float(v or 0)) for v in cost_items.values())
+        if ym > 0 and ppm > 0:
+            inc = ym * ppm
+
+        profit = inc - cst
+        margin_pct = (profit / inc * 100.0) if inc > 0 else 0.0
+        roi_pct = (profit / cst * 100.0) if cst > 0 else 0.0
+        breakeven_maund = (cst / ym) if ym > 0 else 0.0
+
         return {
-            'income': f'{income:,.0f} টাকা',
-            'cost': f'{cost:,.0f} টাকা',
+            'income': f'{inc:,.0f} টাকা',
+            'cost': f'{cst:,.0f} টাকা',
             'profit': f'{profit:,.0f} টাকা',
-            'profitMargin': f'{(profit/income*100):.1f}%' if income > 0 else '০%'
+            'profitMargin': f'{margin_pct:.1f}%' if inc > 0 else '০%',
+            'roiPercent': f'{roi_pct:.1f}%' if cst > 0 else '০%',
+            'breakevenPrice': f'{breakeven_maund:,.0f} টাকা/মণ' if ym > 0 else '-',
+            'perBighaProfit': f'{(profit / bigha):,.0f} টাকা/বিঘা',
+            'numeric': {
+                'income': round(inc, 2),
+                'cost': round(cst, 2),
+                'profit': round(profit, 2),
+                'margin_pct': round(margin_pct, 1),
+                'roi_pct': round(roi_pct, 1),
+                'breakeven_per_maund': round(breakeven_maund, 1),
+                'per_bigha_profit': round(profit / bigha, 1),
+            }
         }
     
     def get_disease_info(self, crop=None):

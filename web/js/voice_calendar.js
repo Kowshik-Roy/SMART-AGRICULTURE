@@ -224,4 +224,87 @@
       </div>
     `);
   };
+
+  // Bangladeshi Farmers' Instant Land & Weight Unit Converter (শতক ↔ কাঠা ↔ বিঘা ↔ একর ↔ হেক্টর & কেজি ↔ মণ)
+  global.openUnitConverterModal = function () {
+    if (typeof openModal !== 'function') return;
+    openModal('📐 বাংলাদেশী জমি ও মণ কনভার্টার', `
+      <div style="background:rgba(16,185,129,0.12);border:1px solid rgba(74,222,128,0.35);border-radius:14px;padding:14px;margin-bottom:14px;">
+        <div style="font-weight:700;color:#4ade80;margin-bottom:10px;">🌍 জমির পরিমাপ রূপান্তর (১ বিঘা = ৩৩ শতক = ২০ কাঠা, ১ একর = ১০০ শতক)</div>
+        <div class="feat-form" style="margin-bottom:10px;">
+          <div class="field-box">
+            <label for="convLandVal">জমির পরিমাণ (সংখ্যা লিখুন)</label>
+            <input id="convLandVal" class="feat-input" type="number" value="33" step="0.1" oninput="updateUnitConverterUI()" />
+          </div>
+          <div class="field-box">
+            <label for="convLandUnit">কোন একক থেকে রূপান্তর করবেন</label>
+            <select id="convLandUnit" class="feat-select" onchange="updateUnitConverterUI()">
+              <option value="decimal">শতক / ডিসিমেল</option>
+              <option value="katha">কাঠা (১.৬৫ শতক)</option>
+              <option value="bigha">বিঘা (৩৩ শতক)</option>
+              <option value="acre">একর (১০০ শতক)</option>
+              <option value="hectare">হেক্টর (২৪৭.১০৫ শতক)</option>
+            </select>
+          </div>
+        </div>
+        <div id="convLandOut" class="feat-stats"></div>
+      </div>
+
+      <div style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);border-radius:14px;padding:14px;">
+        <div style="font-weight:700;color:#38bdf8;margin-bottom:10px;">⚖️ ওজন ও ফসলের হিসাব (১ মণ = ৪০ কেজি, ১ টন = ১০০০ কেজি)</div>
+        <div class="feat-form" style="margin-bottom:10px;">
+          <div class="field-box">
+            <label for="convWtVal">ওজনের পরিমাণ (সংখ্যা লিখুন)</label>
+            <input id="convWtVal" class="feat-input" type="number" value="10" step="0.5" oninput="updateUnitConverterUI()" />
+          </div>
+          <div class="field-box">
+            <label for="convWtUnit">ওজনের একক নির্বাচন</label>
+            <select id="convWtUnit" class="feat-select" onchange="updateUnitConverterUI()">
+              <option value="maund">মণ (৪০ কেজি)</option>
+              <option value="kg">কেজি</option>
+              <option value="ton">মেট্রিক টন (১০০০ কেজি)</option>
+            </select>
+          </div>
+        </div>
+        <div id="convWtOut" class="feat-stats"></div>
+      </div>
+    `);
+    global.updateUnitConverterUI();
+  };
+
+  global.updateUnitConverterUI = function () {
+    const lv = Math.max(0, parseFloat(document.getElementById('convLandVal')?.value) || 0);
+    const lu = document.getElementById('convLandUnit')?.value || 'decimal';
+    let dec = lv;
+    if (lu === 'katha') dec = lv * 1.65;
+    else if (lu === 'bigha') dec = lv * 33;
+    else if (lu === 'acre') dec = lv * 100;
+    else if (lu === 'hectare') dec = lv * 247.105;
+
+    const lOut = document.getElementById('convLandOut');
+    if (lOut) {
+      lOut.innerHTML = `
+        <div class="stat-box-3d"><div class="val">${dec.toFixed(2)}</div><div class="lbl">শতক / ডিসিমেল</div></div>
+        <div class="stat-box-3d"><div class="val">${(dec / 1.65).toFixed(2)}</div><div class="lbl">কাঠা</div></div>
+        <div class="stat-box-3d"><div class="val">${(dec / 33).toFixed(2)}</div><div class="lbl">বিঘা</div></div>
+        <div class="stat-box-3d"><div class="val">${(dec / 100).toFixed(3)}</div><div class="lbl">একর</div></div>
+        <div class="stat-box-3d"><div class="val">${(dec / 247.105).toFixed(4)}</div><div class="lbl">হেক্টর</div></div>
+      `;
+    }
+
+    const wv = Math.max(0, parseFloat(document.getElementById('convWtVal')?.value) || 0);
+    const wu = document.getElementById('convWtUnit')?.value || 'maund';
+    let kg = wv;
+    if (wu === 'maund') kg = wv * 40;
+    else if (wu === 'ton') kg = wv * 1000;
+
+    const wOut = document.getElementById('convWtOut');
+    if (wOut) {
+      wOut.innerHTML = `
+        <div class="stat-box-3d"><div class="val">${kg.toFixed(1)} কেজি</div><div class="lbl">মোট কিলোগ্রাম</div></div>
+        <div class="stat-box-3d"><div class="val">${(kg / 40).toFixed(2)} মণ</div><div class="lbl">৪০ কেজি/মণ হিসাবে</div></div>
+        <div class="stat-box-3d"><div class="val">${(kg / 1000).toFixed(3)} টন</div><div class="lbl">মেট্রিক টন</div></div>
+      `;
+    }
+  };
 })(window);

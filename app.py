@@ -44,7 +44,8 @@ def api_health():
 # --- Core Dashboard & Aggregated Telemetry ---
 @app.get("/api/dashboard-summary")
 def api_dashboard_summary():
-    return jsonify(api.get_full_dashboard_summary())
+    division = request.args.get("division", "")
+    return jsonify(api.get_full_dashboard_summary(division=division))
 
 
 @app.get("/api/districts")
@@ -81,7 +82,8 @@ def api_suggestions():
 
 @app.get("/api/weather")
 def api_weather():
-    return jsonify(api.get_weather())
+    division = request.args.get("division", "ঢাকা")
+    return jsonify(api.get_weather(division=division))
 
 
 @app.get("/api/market-prices")
@@ -91,7 +93,9 @@ def api_market_prices():
 
 @app.get("/api/offices")
 def api_offices():
-    return jsonify(api.get_nearby_offices())
+    division = request.args.get("division", "")
+    district = request.args.get("district", "")
+    return jsonify(api.get_nearby_offices(division=division, district=district))
 
 
 @app.get("/api/diseases")
@@ -102,7 +106,16 @@ def api_diseases():
 @app.post("/api/profit")
 def api_profit():
     d = request.get_json(silent=True) or {}
-    return jsonify(api.calculate_profit(float(d.get("income", 0)), float(d.get("cost", 0))))
+    return jsonify(
+        api.calculate_profit(
+            income=float(d.get("income", 0) or 0),
+            cost=float(d.get("cost", 0) or 0),
+            cost_items=d.get("cost_items"),
+            yield_maund=float(d.get("yield_maund", 0) or 0),
+            price_per_maund=float(d.get("price_per_maund", 0) or 0),
+            area_bigha=float(d.get("area_bigha", 1) or 1),
+        )
+    )
 
 
 @app.post("/api/search-crop")
@@ -127,11 +140,30 @@ def api_get_production():
 def api_add_production():
     d = request.get_json(silent=True) or {}
     return jsonify(
-        api.add_production(d.get("crop", ""), d.get("field_area", 0), d.get("yield_kg", 0), d.get("notes", ""))
+        api.add_production(
+            d.get("crop", ""),
+            d.get("field_area", 0),
+            d.get("yield_kg", 0),
+            d.get("notes", ""),
+            season=d.get("season", "বোরো"),
+            year=d.get("year"),
+        )
     )
 
 
-# --- 2. Farmer Profile ---
+@app.post("/api/production/ai-analyze")
+def api_production_ai_analyze():
+    d = request.get_json(silent=True) or {}
+    res = api.analyze_production_with_gemini(division=d.get("division", "বাংলাদেশ"))
+    return jsonify(res), (200 if res.get("success") else 400)
+
+
+@app.delete("/api/production/<int:rid>")
+def api_delete_production(rid):
+    return jsonify(api.delete_production(rid))
+
+
+# --- 2. Farmer Profile & Community Chat (Voice + Text) ---
 @app.get("/api/farmers")
 def api_get_farmers():
     return jsonify(api.get_farmers())
@@ -148,6 +180,33 @@ def api_add_farmer():
     )
 
 
+@app.get("/api/community/messages")
+def api_get_community_messages():
+    district = request.args.get("district", "")
+    return jsonify(api.get_community_messages(district=district))
+
+
+@app.post("/api/community/messages")
+def api_add_community_message():
+    d = request.get_json(silent=True) or {}
+    res = api.add_community_message(
+        d.get("sender_name", ""),
+        district=d.get("district", "বাংলাদেশ"),
+        topic=d.get("topic", "মাঠের সমস্যা"),
+        message_text=d.get("message_text", ""),
+        audio_b64=d.get("audio_b64", ""),
+        audio_mime=d.get("audio_mime", ""),
+    )
+    return jsonify(res), (200 if res.get("success") else 400)
+
+
+@app.post("/api/community/ai-reply")
+def api_community_ai_reply():
+    d = request.get_json(silent=True) or {}
+    res = api.ask_community_ai_reply(d.get("question", ""), district=d.get("district", "বাংলাদেশ"))
+    return jsonify(res), (200 if res.get("success") else 400)
+
+
 # --- 3. Land Mapping ---
 @app.get("/api/land-plots")
 def api_get_land():
@@ -160,22 +219,63 @@ def api_add_land():
     return jsonify(
         api.add_land_plot(
             d.get("name", ""), d.get("area", 0), d.get("location", ""),
-            d.get("soil_type", ""), d.get("current_crop", "")
+            d.get("soil_type", ""), d.get("current_crop", ""),
+            elevation=d.get("elevation", "মাঝারি জমি"),
+            irrigation_source=d.get("irrigation_source", "নলকূপ"),
         )
     )
 
 
-# --- 4. Fertilizer Calculator ---
+@app.post("/api/land-plots/ai-advice")
+def api_land_ai_advice():
+    d = request.get_json(silent=True) or {}
+    res = api.ask_land_ai_planner(
+        question=d.get("question", ""),
+        division=d.get("division", "ঢাকা"),
+        district=d.get("district", ""),
+    )
+    return jsonify(res), (200 if res.get("success") else 400)
+
+
+@app.delete("/api/land-plots/<int:pid>")
+def api_delete_land(pid):
+    return jsonify(api.delete_land_plot(pid))
+
+
+# --- 4. Fertilizer & Pesticide Calculator ---
 @app.post("/api/fertilizer")
 def api_fertilizer():
     d = request.get_json(silent=True) or {}
-    return jsonify(api.calculate_fertilizer(d.get("crop", "ধান"), d.get("area", 0), d.get("unit", "decimal")))
+    return jsonify(
+        api.calculate_fertilizer(
+            d.get("crop", "ধান"),
+            d.get("area", 0),
+            d.get("unit", "decimal"),
+            soil_type=d.get("soil_type", ""),
+        )
+    )
+
+
+@app.post("/api/fertilizer/ai-advice")
+def api_fertilizer_ai_advice():
+    d = request.get_json(silent=True) or {}
+    res = api.get_fertilizer_ai_prescription(
+        d.get("crop", "ধান"),
+        d.get("area", 1),
+        unit=d.get("unit", "bigha"),
+        soil_type=d.get("soil_type", "দোআঁশ"),
+        crop_stage=d.get("crop_stage", "রোপণ/প্রাথমিক"),
+        symptoms=d.get("symptoms", ""),
+    )
+    return jsonify(res), (200 if res.get("success") else 400)
 
 
 # --- 5. Machinery Rental ---
 @app.get("/api/machinery")
 def api_get_machinery():
-    return jsonify(api.get_machinery())
+    division = request.args.get("division", "")
+    machine = request.args.get("machine", "")
+    return jsonify(api.get_machinery(division=division, machine=machine))
 
 
 @app.post("/api/machinery")
@@ -184,7 +284,8 @@ def api_add_machinery():
     return jsonify(
         api.add_machinery_rental(
             d.get("machine", ""), d.get("days", 1), d.get("renter", ""),
-            d.get("contact", ""), d.get("location", "")
+            d.get("contact", ""), d.get("location", ""),
+            provider=d.get("provider", ""),
         )
     )
 
@@ -194,6 +295,18 @@ def api_add_machinery():
 def api_search_seeds():
     d = request.get_json(silent=True) or {}
     return jsonify(api.get_seeds_directory(d.get("query", ""), d.get("search_by", "all")))
+
+
+@app.post("/api/seeds/ai-recommend")
+def api_seeds_ai_recommend():
+    d = request.get_json(silent=True) or {}
+    res = api.get_seed_ai_recommendation(
+        season=d.get("season", "রবি"),
+        soil=d.get("soil", "দোআঁশ"),
+        division=d.get("division", "ঢাকা"),
+        goal=d.get("goal", "সর্বোচ্চ মুনাফা"),
+    )
+    return jsonify(res), (200 if res.get("success") else 400)
 
 
 @app.post("/api/seeds/add")
@@ -212,7 +325,14 @@ def api_add_seed_store():
 def api_loan_check():
     d = request.get_json(silent=True) or {}
     return jsonify(
-        api.check_loan(d.get("age", 0), d.get("land_area", 0), d.get("experience", 0), d.get("previous_loans", 0))
+        api.check_loan(
+            d.get("age", 0),
+            d.get("land_area", 0),
+            d.get("experience", 0),
+            d.get("previous_loans", 0),
+            interest_rate=d.get("interest_rate", 4.0),
+            tenure_months=d.get("tenure_months", 12),
+        )
     )
 
 
@@ -226,6 +346,22 @@ def api_get_rotations():
 def api_add_rotation():
     d = request.get_json(silent=True) or {}
     return jsonify(api.add_rotation_plan(d.get("field_name", ""), d.get("plan_name", ""), d.get("start_year", 2026)))
+
+
+@app.delete("/api/rotations/<int:pid>")
+def api_delete_rotation(pid):
+    return jsonify(api.delete_rotation_plan(pid))
+
+
+@app.post("/api/rotations/ai-advice")
+def api_rotation_ai_advice():
+    d = request.get_json(silent=True) or {}
+    res = api.ask_rotation_ai_advice(
+        field_name=d.get("field_name", ""),
+        soil=d.get("soil", "দোআঁশ"),
+        division=d.get("division", "ঢাকা"),
+    )
+    return jsonify(res), (200 if res.get("success") else 400)
 
 
 # --- 9. Video Library ---
@@ -270,6 +406,11 @@ def api_detect_disease():
 @app.get("/api/disease-history")
 def api_disease_history():
     return jsonify(api.get_disease_history())
+
+
+@app.get("/api/ai-engines/status")
+def api_ai_engines_status():
+    return jsonify(api.get_ai_engines_status())
 
 
 # --- 12. Gemini AI Agricultural Advisor & Vision (.env Server-Side Key Only) ---

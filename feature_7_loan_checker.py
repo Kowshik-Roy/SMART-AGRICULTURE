@@ -12,15 +12,37 @@ class LoanEligibilityChecker:
     def __init__(self):
         self.rules = {
             "বয়স": {"min": 18, "max": 65},
-            "ন্যূনতম জমি": {"min": 0.5},  # শতাংশ
+            "ন্যূনতম জমি": {"min_decimal": 0.5},  # শতক/দশমিক
             "ন্যূনতম অভিজ্ঞতা": {"min": 1},  # বছর
-            "সর্বোচ্চ ঋণ": {"max_per_acre": 50000}  # টাকা
+            "সর্বোচ্চ ঋণ": {"max_per_acre": 50000}  # টাকা প্রতি একর
+        }
+
+    @staticmethod
+    def calculate_emi(principal, annual_rate_pct=4.0, tenure_months=12):
+        """Reducing-balance EMI হিসাব (বাংলাদেশ ব্যাংক ৪% বিশেষ বনাম ৮% সাধারণ কৃষি ঋণ)"""
+        p = max(0.0, float(principal))
+        n = max(1, int(tenure_months))
+        r = (float(annual_rate_pct) / 100.0) / 12.0
+        if p <= 0:
+            return {"monthly_emi": 0.0, "total_interest": 0.0, "total_payable": 0.0}
+        if r <= 0:
+            emi = p / n
+        else:
+            factor = (1.0 + r) ** n
+            emi = p * r * factor / (factor - 1.0)
+        total_payable = emi * n
+        return {
+            "monthly_emi": round(emi, 2),
+            "total_interest": round(total_payable - p, 2),
+            "total_payable": round(total_payable, 2),
         }
     
-    def check_eligibility(self, age, land_area_decimal, farming_experience, previous_loans=0):
-        """ঋণ যোগ্যতা চেক করুন"""
+    def check_eligibility(self, age, land_area_decimal, farming_experience, previous_loans=0, interest_rate=4.0, tenure_months=12):
+        """ঋণ যোগ্যতা ও মাসিক কিস্তি (EMI) চেক করুন"""
         is_eligible = True
         reasons = []
+        land_dec = max(0.0, float(land_area_decimal))
+        prev_loan = max(0.0, float(previous_loans or 0))
         
         # বয়স চেক
         if age < self.rules["বয়স"]["min"] or age > self.rules["বয়স"]["max"]:
@@ -29,29 +51,50 @@ class LoanEligibilityChecker:
         else:
             reasons.append(f"✅ বয়স যোগ্য ({age} বছর)")
         
-        # জমির পরিমাণ চেক
-        land_area_percent = land_area_decimal / 100
-        if land_area_percent < self.rules["ন্যূনতম জমি"]["min"]:
+        # জমির পরিমাণ চেক (সঠিক একক: শতক/দশমিক; ১ একর = ১০০ শতক, ১ বিঘা = ৩৩ শতক)
+        land_area_acres = land_dec / 100.0
+        land_area_bigha = land_dec / 33.0
+        if land_dec < self.rules["ন্যূনতম জমি"]["min_decimal"]:
             is_eligible = False
-            reasons.append(f"❌ জমির পরিমাণ কম ({land_area_decimal} দশমিক)")
+            reasons.append(f"❌ জমির পরিমাণ কম ({land_dec} শতক — ন্যূনতম {self.rules['ন্যূনতম জমি']['min_decimal']} শতক প্রয়োজন)")
         else:
-            reasons.append(f"✅ জমির পরিমাণ যোগ্য ({land_area_decimal} দশমিক)")
+            reasons.append(f"✅ জমির পরিমাণ যোগ্য ({land_dec:.1f} শতক / {land_area_bigha:.2f} বিঘা / {land_area_acres:.2f} একর)")
         
         # অভিজ্ঞতা চেক
         if farming_experience < self.rules["ন্যূনতম অভিজ্ঞতা"]["min"]:
             is_eligible = False
-            reasons.append(f"❌ কৃষি অভিজ্ঞতা কম ({farming_experience} বছর)")
+            reasons.append(f"❌ কৃষি অভিজ্ঞতা কম ({farming_experience} বছর — ন্যূনতম ১ বছর প্রয়োজন)")
         else:
             reasons.append(f"✅ অভিজ্ঞতা যোগ্য ({farming_experience} বছর)")
         
-        # ঋণের পরিমাণ গণনা
-        max_loan = land_area_percent * self.rules["সর্বোচ্চ ঋণ"]["max_per_acre"]
+        # ঋণের পরিমাণ গণনা (পূর্ববর্তী বকেয়া ঋণ বাদে নিট প্রাপ্য সীমা)
+        gross_max_loan = round(land_area_acres * self.rules["সর্বোচ্চ ঋণ"]["max_per_acre"], 2)
+        net_max_loan = round(max(0.0, gross_max_loan - prev_loan), 2)
+        if prev_loan > 0:
+            if net_max_loan <= 0:
+                is_eligible = False
+                reasons.append(f"⚠️ পূর্ববর্তী বকেয়া ঋণ (৳{prev_loan:,.0f}) বর্তমান জমির সীমা অতিক্রম করেছে")
+            else:
+                reasons.append(f"ℹ️ পূর্ববর্তী ঋণ ৳{prev_loan:,.0f} সমন্বয় করে নিট প্রাপ্য ঋণ ৳{net_max_loan:,.0f}")
+
+        effective_loan = net_max_loan if is_eligible else 0.0
+        emi_4 = self.calculate_emi(effective_loan, 4.0, tenure_months)
+        emi_8 = self.calculate_emi(effective_loan, 8.0, tenure_months)
+        selected_emi = self.calculate_emi(effective_loan, interest_rate, tenure_months)
         
         return {
             "is_eligible": is_eligible,
             "reasons": reasons,
-            "max_loan": max_loan,
-            "previous_loans": previous_loans
+            "gross_max_loan": gross_max_loan,
+            "max_loan": net_max_loan,
+            "previous_loans": prev_loan,
+            "land_bigha": round(land_area_bigha, 2),
+            "land_acres": round(land_area_acres, 2),
+            "interest_rate": float(interest_rate),
+            "tenure_months": int(tenure_months),
+            "emi_selected": selected_emi,
+            "emi_4pct": emi_4,
+            "emi_8pct": emi_8,
         }
 
 

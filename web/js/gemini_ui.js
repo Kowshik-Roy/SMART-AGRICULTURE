@@ -37,7 +37,7 @@
       return `
         <div class="gem-msg bot">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <b style="color:#4ade80;">🤖 Gemini কৃষিবিদ (${m.model || 'gemini-3.5-flash-lite'})</b>
+            <b style="color:#4ade80;">🤖 AI কৃষিবিদ</b>
             <button class="ctrl-pill" style="font-size:0.74rem;" onclick="if(window.speakBangla) speakBangla(document.getElementById('gemMsg${idx}').innerText)">🔊 শুনুন</button>
           </div>
           <div id="gemMsg${idx}" style="white-space:pre-wrap;line-height:1.65;">${escapeHtml(m.text)}</div>
@@ -58,13 +58,13 @@
     const ctx = getSelectedFarmContext();
     const ctxSummary = [ctx.division, ctx.district, ctx.soil, ctx.season].filter(Boolean).join(' • ') || 'সমগ্র বাংলাদেশ';
 
-    openModal('🤖 Gemini AI কৃষি বিশেষজ্ঞ (দ্রুত Flash-Lite)', `
+    openModal('🤖 AI কৃষিবিদ ও স্মার্ট পরামর্শ', `
       <div class="gem-key-bar">
         <div>
           <span style="font-weight:700;color:${st.configured ? '#4ade80' : '#fde047'};">
-            ${st.configured ? '✅ Gemini AI সার্ভার সক্রিয় (.env থেকে নিরাপদভাবে যুক্ত)' : '⚙️ সার্ভারের .env ফাইলে GEMINI_API_KEY যুক্ত করুন'}
+            ${st.configured ? '✅ AI কৃষিবিদ সার্ভার সক্রিয়' : '⚙️ সার্ভারের .env ফাইলে AI API Key যুক্ত করুন'}
           </span>
-          <div style="font-size:0.78rem;color:#94a3b8;">প্রেক্ষাপট: ${ctxSummary} • API Key সম্পূর্ণ নিরাপদ ও সার্ভার-সাইডে সংরক্ষিত</div>
+          <div style="font-size:0.78rem;color:#94a3b8;">প্রেক্ষাপট: ${ctxSummary} • ফসল, সার, রোগ-বালাই ও সেচ পরামর্শ</div>
         </div>
       </div>
 
@@ -167,7 +167,7 @@
     if (!file) return alert('প্রথমে উপরের বক্সে একটি গাছ বা পাতার ছবি নির্বাচন করুন।');
     const resEl = document.getElementById('aiDiseaseResult');
     if (resEl) {
-      resEl.innerHTML += `<div id="gemVisionWait" style="color:#fde047;margin-top:6px;">✨ Gemini ভিশন দিয়ে ছবি বিশ্লেষণ চলছে...</div>`;
+      resEl.innerHTML += `<div id="gemVisionWait" style="color:#fde047;margin-top:6px;">✨ AI কৃষিবিদ ছবিটি বিশ্লেষণ করছে...</div>`;
     }
     try {
       const fd = new FormData();
@@ -182,7 +182,7 @@
       if (resEl) {
         resEl.innerHTML += `
           <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);">
-            <div style="font-weight:700;color:#38bdf8;margin-bottom:3px;">✨ Gemini Vision বিশ্লেষণ (${data.model}):</div>
+            <div style="font-weight:700;color:#38bdf8;margin-bottom:3px;">✨ AI কৃষিবিদ ভিশন বিশ্লেষণ:</div>
             <div style="white-space:pre-wrap;color:#e2e8f0;font-size:0.84rem;">${escapeHtml(data.analysis)}</div>
           </div>
         `;

@@ -1,14 +1,30 @@
 [
     {
         "id": 1,
-        "date": "2026-12-05",
+        "date": "2026-12-03",
         "machine": "ট্রাক্টর",
+        "provider": "মায়ের দোয়া এগ্রো সার্ভিস (বগুড়া)",
         "days": 2,
-        "renter": "রহিম",
-        "contact": "01800000000",
+        "renter": "রহিম উদ্দিন",
+        "contact": "০১৮১২-৫৫৬৬৭৭",
         "location": "বগুড়া",
         "daily_rate": 1500,
         "total_cost": 3000,
+        "discount_saved": 0,
+        "status": "Active"
+    },
+    {
+        "id": 2,
+        "date": "2026-12-04",
+        "machine": "ধানকাটা মেশিন",
+        "provider": "সবুজ বাংলা কম্বাইন হারভেস্টার",
+        "days": 7,
+        "renter": "কৌশিক রায়",
+        "contact": "০১৭১১-২২৩৩৪৪",
+        "location": "গাজীপুর, ঢাকা",
+        "daily_rate": 2000,
+        "total_cost": 10000,
+        "discount_saved": 4000,
         "status": "Active"
     }
 ]

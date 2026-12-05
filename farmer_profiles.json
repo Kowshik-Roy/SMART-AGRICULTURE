@@ -1,26 +1,62 @@
 [
     {
         "id": 1,
-        "name": "kowshik",
-        "phone": "3e12",
-        "division": "1233",
-        "district": "12",
-        "land_area": 10.0,
+        "name": "কৌশিক রায়",
+        "phone": "০১৭১১-২২৩৩৪৪",
+        "division": "ঢাকা",
+        "district": "গাজীপুর",
+        "land_area": 132.0,
         "land_type": "কৃষি",
-        "crops_grown": [],
-        "experience_years": 1,
-        "additional_info": ""
+        "crops_grown": ["ব্রি ধান-৯২", "আলু", "শীতকালীন সবজি"],
+        "experience_years": 6,
+        "additional_info": "সুষম সার ও জৈব চাষ অভিজ্ঞ"
     },
     {
         "id": 2,
-        "name": "kowshik",
-        "phone": "3e12",
-        "division": "1233",
-        "district": "12",
-        "land_area": 10.0,
+        "name": "রহিম উদ্দিন",
+        "phone": "০১৮১২-৫৫৬৬৭৭",
+        "division": "রাজশাহী",
+        "district": "বগুড়া",
+        "land_area": 99.0,
         "land_type": "কৃষি",
-        "crops_grown": [],
-        "experience_years": 1,
-        "additional_info": ""
+        "crops_grown": ["আলু", "ভুট্টা", "বোরো ধান"],
+        "experience_years": 12,
+        "additional_info": "আলু ও ভুট্টা চাষে বিশেষজ্ঞ"
+    },
+    {
+        "id": 3,
+        "name": "সালমা বেগম",
+        "phone": "০১৯১৫-৮৮৯৯০০",
+        "division": "রংপুর",
+        "district": "দিনাজপুর",
+        "land_area": 66.0,
+        "land_type": "কৃষি",
+        "crops_grown": ["গম", "আমন ধান", "সরিষা"],
+        "experience_years": 8,
+        "additional_info": "গম ও ফেরোমন ফাঁদ ব্যবহারকারী"
+    },
+    {
+        "id": 4,
+        "name": "কামাল হোসেন",
+        "phone": "০১৬১১-৪৪৫৫৬৬",
+        "division": "চট্টগ্রাম",
+        "district": "কুমিল্লা",
+        "land_area": 82.5,
+        "land_type": "কৃষি",
+        "crops_grown": ["বোরো ধান", "টমেটো", "পেঁয়াজ"],
+        "experience_years": 10,
+        "additional_info": "সবজি ও সেচ ব্যবস্থাপনা পরামর্শক"
+    },
+    {
+        "id": 5,
+        "name": "জব্বার মিয়া",
+        "phone": "০১৭৫৫-৭৭৮৮৯৯",
+        "division": "খুলনা",
+        "district": "যশোর",
+        "land_area": 115.0,
+        "land_type": "কৃষি",
+        "crops_grown": ["সবজি", "পেঁয়াজ", "সরিষা"],
+        "experience_years": 14,
+        "additional_info": "পোকামাকড় ও মাটি পরিচর্যা বিশেষজ্ঞ"
     }
 ]

@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>স্মার্ট কৃষি পরিকল্পনা — Immersive 3D Smart Farming Bangladesh</title>
+  <title>স্মার্ট কৃষি পরিকল্পনা — ডিজিটাল কৃষি সহায়তা প্ল্যাটফর্ম</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261205e" />
+  <link rel="stylesheet" href="styles.css?v=20261205m" />
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -24,7 +24,7 @@
         <div class="brand-badge">🌾</div>
         <div>
           <div class="brand-title">স্মার্ট কৃষি</div>
-          <div class="brand-sub">বাংলাদেশ ৩ডি প্ল্যাটফর্ম</div>
+          <div class="brand-sub">ডিজিটাল কৃষি প্ল্যাটফর্ম</div>
         </div>
         <button class="sidebar-close-btn" onclick="toggleSidebar()" aria-label="Close Menu">✕</button>
       </div>
@@ -36,8 +36,9 @@
         <a class="nav-item" onclick="showMarketPrices()"><i class="fa-solid fa-scale-balanced"></i> <span>বাজার দর</span></a>
         <a class="nav-item" onclick="showProfitCalc()"><i class="fa-solid fa-chart-pie"></i> <span>ফসলের লাভ-ক্ষতি</span></a>
         <a class="nav-item" onclick="openFeature('রোগ-বালাই')"><i class="fa-solid fa-microscope"></i> <span>AI রোগ শনাক্তকরণ</span></a>
-        <a class="nav-item" onclick="openGeminiAdvisorModal()"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>Gemini AI কৃষিবিদ</span></a>
+        <a class="nav-item" onclick="openGeminiAdvisorModal()"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>AI কৃষিবিদ</span></a>
         <a class="nav-item" onclick="openKrishiCalendarModal()"><i class="fa-solid fa-calendar-days"></i> <span>ফসল পঞ্জিকা ও ভয়েস</span></a>
+        <a class="nav-item" onclick="openUnitConverterModal()"><i class="fa-solid fa-ruler-combined"></i> <span>জমি ও মণ কনভার্টার</span></a>
         <a class="nav-item" onclick="navToSection('sec-analytics', this)"><i class="fa-solid fa-lightbulb"></i> <span>স্মার্ট পরামর্শ ও চার্ট</span></a>
         <a class="nav-item" onclick="openNotificationsModal()"><i class="fa-solid fa-bell"></i> <span>বিজ্ঞপ্তি ও অনুস্মারক</span></a>
         <a class="nav-item" onclick="openSettingsModal()"><i class="fa-solid fa-sliders"></i> <span>গ্রাফিক্স ও সেটিংস</span></a>
@@ -45,13 +46,6 @@
       </nav>
 
       <div class="sidebar-footer">
-        <div class="hw-badge">
-          <i class="fa-solid fa-microchip"></i>
-          <div>
-            <div style="font-weight:600;color:#86efac;">ল্যাপটপ ৩ডি অপ্টিমাইজড</div>
-            <div style="font-size:0.74rem;color:#94a3b8;">গুণমান: <span id="top-gfx-pill">MEDIUM</span></div>
-          </div>
-        </div>
         <button class="btn-3d red" style="width:100%;padding:9px;font-size:0.84rem;" onclick="clearAll()">🧹 সব ফিল্টার ক্লিয়ার</button>
       </div>
     </aside>
@@ -90,11 +84,11 @@
           <button class="icon-pill" onclick="openSettingsModal()" title="গ্রাফিক্স সেটিংস">
             <i class="fa-solid fa-gear"></i>
           </button>
-          <button class="icon-pill" onclick="openGeminiAdvisorModal()" title="Gemini AI কৃষিবিদ">
+          <button class="icon-pill" onclick="openGeminiAdvisorModal()" title="AI কৃষিবিদ">
             🤖 AI কৃষিবিদ
           </button>
           <button class="profile-pill" onclick="openFeature('কৃষক প্রোফাইল')">
-            <i class="fa-solid fa-user-check"></i> প্রোফাইল
+            <i class="fa-solid fa-comments"></i> প্রোফাইল ও চ্যাট
           </button>
         </div>
       </header>
@@ -115,7 +109,7 @@
 
           <!-- Top-Left Hero Branding & CTA Overlay -->
           <div class="hero-overlay-card">
-            <div class="hero-tag">🇧🇩 ডিজিটাল এগ্রো-টেক প্ল্যাটফর্ম • লাইভ ৩ডি খামার</div>
+            <div class="hero-tag">🇧🇩 ডিজিটাল এগ্রো-টেক প্ল্যাটফর্ম • লাইভ খামার পর্যবেক্ষণ</div>
             <h1 id="hero-main-heading">স্মার্ট কৃষি পরিকল্পনা</h1>
             <p id="hero-main-subtitle">প্রযুক্তির সহায়তায় আধুনিক কৃষি, সমৃদ্ধ বাংলাদেশ</p>
             <div class="hero-cta-row">
@@ -199,8 +193,8 @@
           </div>
           <div class="kpi-card accent-gold" onclick="showProfitCalc()">
             <div class="kpi-head"><span>লাভ-ক্ষতি বিশ্লেষণ</span><span class="kpi-ico-wrap gold"><i class="fa-solid fa-sack-dollar"></i></span></div>
-            <div class="kpi-val">+৪৮%</div>
-            <div class="kpi-sub">আয় ও ব্যয় ক্যালকুলেটর খুলুন</div>
+            <div class="kpi-val" id="card-profit-roi">+৪৮%</div>
+            <div class="kpi-sub">ROI ও ব্রেক-ইভেন ক্যালকুলেটর</div>
           </div>
         </section>
 
@@ -256,9 +250,9 @@
           <div class="search-bar" style="margin-top:16px;">
             <input type="text" id="cropSearchInput" placeholder="ফসলের নাম লিখুন (যেমন: ধান, গম, ভুট্টা, আলু, টমেটো, বেগুন, মরিচ, বাঁধাকপি)..." />
             <button class="btn-3d" onclick="searchCrop()">🔍 খুঁজুন</button>
-            <button class="btn-3d orange" onclick="openFeature('অন্যান্য ফসলের তথ্য')">+ অন্যান্য ফসল ও ৩ডি চাষ</button>
+            <button class="btn-3d orange" onclick="openFeature('অন্যান্য ফসলের তথ্য')">+ অন্যান্য ফসল ও চাষ পদ্ধতি</button>
             <button class="btn-3d" style="background:linear-gradient(135deg,#059669,#047857);" onclick="getCropSuggestions()">✨ ফসলের পরামর্শ দেখুন</button>
-            <button class="btn-3d" style="background:linear-gradient(135deg,#0284c7,#1d4ed8);" onclick="if(window.askGeminiFromPlanning) askGeminiFromPlanning()">🤖 Gemini AI পরামর্শ</button>
+            <button class="btn-3d" style="background:linear-gradient(135deg,#0284c7,#1d4ed8);" onclick="if(window.askGeminiFromPlanning) askGeminiFromPlanning()">🤖 AI কৃষি পরামর্শ</button>
           </div>
         </section>
 
@@ -283,16 +277,17 @@
 
         <!-- Quick Actions -->
         <section class="glass-panel">
-          <div class="section-header"><i class="fa-solid fa-bolt"></i> দ্রুত অ্যাকশন ও ৩ডি সিমুলেশন</div>
+          <div class="section-header"><i class="fa-solid fa-bolt"></i> দ্রুত অ্যাকশন ও কৃষি সেবা</div>
           <div class="quick-actions-grid">
             <button class="action-btn" style="background: linear-gradient(135deg,#0284c7,#0369a1);" onclick="showWeather()">🌤️ আবহাওয়া</button>
             <button class="action-btn" style="background: linear-gradient(135deg,#ea580c,#c2410c);" onclick="showMarketPrices()">💰 বাজার দর</button>
             <button class="action-btn" style="background: linear-gradient(135deg,#16a34a,#15803d);" onclick="showOffices()">🏢 কৃষি অফিস</button>
             <button class="action-btn" style="background: linear-gradient(135deg,#9333ea,#7e22ce);" onclick="showProfitCalc()">📊 লাভ গণনা</button>
-            <button class="action-btn" style="background: linear-gradient(135deg,#475569,#334155);" onclick="openFeature('কৃষক ফোরাম')">👥 কৃষক ফোরাম</button>
+            <button class="action-btn" style="background: linear-gradient(135deg,#475569,#334155);" onclick="openFeature('কৃষক ফোরাম')">💬 কৃষক চ্যাট ও ফোরাম</button>
             <button class="action-btn" style="background: linear-gradient(135deg,#78350f,#57260a);" onclick="openFeature('সরকারি সুবিধা')">🏛️ সরকারি সুবিধা</button>
             <button class="action-btn" style="background: linear-gradient(135deg,#dc2626,#b91c1c);" onclick="openFeature('রোগ-বালাই')">🐛 রোগ-বালাই</button>
             <button class="action-btn" style="background: linear-gradient(135deg,#2563eb,#1d4ed8);" onclick="openFeature('রিপোর্ট')">📄 রিপোর্ট</button>
+            <button class="action-btn" style="background: linear-gradient(135deg,#0d9488,#0f766e);" onclick="openUnitConverterModal()">📐 জমি-মণ হিসাব</button>
           </div>
         </section>
 
@@ -320,14 +315,14 @@
               <span class="open-pill">▶ খুলুন</span>
             </div>
             <div class="card-3d" onclick="openFeature('কৃষক প্রোফাইল')">
-              <span class="card-badge-tag">স্মার্ট কার্ড</span>
+              <span class="card-badge-tag gold">ভয়েস ও চ্যাট</span>
               <div class="card-icon">👨‍🌾</div>
-              <h3>কৃষক প্রোফাইল</h3>
-              <p>কৃষকের তথ্য ও জমির বিবরণ সেভ করুন</p>
-              <span class="open-pill">▶ খুলুন</span>
+              <h3>কৃষক প্রোফাইল ও চ্যাট</h3>
+              <p>আশেপাশের কৃষকদের সাথে ভয়েস/টেক্সট চ্যাট ও প্রোফাইল</p>
+              <span class="open-pill">▶ চ্যাট খুলুন</span>
             </div>
             <div class="card-3d" onclick="openFeature('জমির ম্যাপিং')">
-              <span class="card-badge-tag">৩ডি প্লট</span>
+              <span class="card-badge-tag">প্লট হিসাব</span>
               <div class="card-icon">🗺️</div>
               <h3>জমির ম্যাপিং</h3>
               <p>জমির সীমানা ও অবস্থান সংরক্ষণ করুন</p>
@@ -413,11 +408,12 @@
     </div>
   </div>
 
-  <script src="js/perf.js?v=20261205e"></script>
-  <script src="js/hero3d.js?v=20261205e"></script>
-  <script src="script.js?v=20261205e"></script>
-  <script src="js/voice_calendar.js?v=20261205e"></script>
-  <script src="js/gemini_ui.js?v=20261205g"></script>
-  <script src="js/dashboard.js?v=20261205e"></script>
+  <script src="js/perf.js?v=20261205m"></script>
+  <script src="js/hero3d.js?v=20261205m"></script>
+  <script src="script.js?v=20261205m"></script>
+  <script src="js/voice_calendar.js?v=20261205m"></script>
+  <script src="js/gemini_ui.js?v=20261205m"></script>
+  <script src="js/dashboard.js?v=20261205m"></script>
+  <script src="js/advanced_modules.js?v=20261205m"></script>
 </body>
 </html>

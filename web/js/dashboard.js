@@ -64,10 +64,12 @@
   };
 
   async function fetchSummary() {
+    const div = document.getElementById('division')?.value || '';
+    const url = div ? `/api/dashboard-summary?division=${encodeURIComponent(div)}` : '/api/dashboard-summary';
     if (typeof callBackend === 'function') {
-      return await callBackend('get_full_dashboard_summary', '/api/dashboard-summary', [], null, 'GET');
+      return await callBackend('get_full_dashboard_summary', url, [div], null, 'GET');
     }
-    const resp = await fetch('/api/dashboard-summary');
+    const resp = await fetch(url);
     return await resp.json();
   }
 
@@ -132,16 +134,21 @@
       });
     }
 
-    // 3. Profit vs Cost Chart
+    // 3. Profit vs Cost Chart (backed by last calculated profit or production/land estimate)
     const prCtx = document.getElementById('chart-profit');
     if (prCtx) {
       if (profitChartInst) profitChartInst.destroy();
+      const saved = global._lastProfitSummary;
+      const totKg = Number(summary.production?.total_yield_kg || 0);
+      const estRevenue = saved ? saved.income : Math.max(24000, Math.round((totKg || 650) * 45));
+      const estCost = saved ? saved.cost : Math.round(estRevenue * 0.56);
+      const estNet = Math.max(0, estRevenue - estCost);
       profitChartInst = new Chart(prCtx, {
         type: 'doughnut',
         data: {
           labels: ['নীট লাভ (৳)', 'উৎপাদন খরচ (৳)'],
           datasets: [{
-            data: [18500, 12500],
+            data: [estNet, estCost],
             backgroundColor: ['#22c55e', '#f59e0b'],
             borderWidth: 0
           }]
@@ -184,9 +191,10 @@
       // 8 Glassmorphism Dashboard Cards (with smooth count-up micro-interactions)
       if (data.land) {
         const dec = data.land.total_area || 0;
+        const bigha = (dec / 33).toFixed(2);
         const acre = (dec / 100).toFixed(2);
-        animateStatValue('card-land-val', dec, (v) => `${Math.round(v * 10) / 10} শতক (${acre} একর)`);
-        setText('card-land-sub', `${data.land.total_plots}টি জমি নিবন্ধিত`);
+        animateStatValue('card-land-val', dec, (v) => `${Math.round(v * 10) / 10} শতক`);
+        setText('card-land-sub', `${data.land.total_plots}টি জমি • ${bigha} বিঘা (${acre} একর)`);
       }
       if (data.crop_health) {
         animateStatValue('card-health-val', data.crop_health.score, (v) => `${Math.round(v)}%`);
@@ -194,7 +202,7 @@
       }
       if (data.weather) {
         setText('card-weather-val', `${data.weather.temp}`);
-        setText('card-weather-sub', `${data.weather.condition} • আর্দ্রতা ${data.weather.humidity}`);
+        setText('card-weather-sub', `${data.weather.division ? data.weather.division + ' • ' : ''}${data.weather.condition} • আর্দ্রতা ${data.weather.humidity}`);
       }
       if (data.market && data.market.crops && data.market.crops.length > 0) {
         const riceItem = data.market.crops[0];
@@ -202,8 +210,9 @@
         setText('card-market-sub', `${riceItem.name} • ${data.market.crops.length}টি ফসল হালনাগাদ`);
       }
       if (data.production) {
+        const maund = data.production.total_maund !== undefined ? data.production.total_maund : (data.production.total_yield_kg / 40).toFixed(1);
         setText('card-prod-val', `${data.production.total_yield_kg} কেজি`);
-        setText('card-prod-sub', `মোট ${data.production.total_records}টি ফসল রেকর্ড`);
+        setText('card-prod-sub', `${maund} মণ • মোট ${data.production.total_records}টি ফসল রেকর্ড`);
       }
       if (data.irrigation) {
         setText('card-irrig-moisture', `আর্দ্রতা: ${data.irrigation.soil_moisture}`);
@@ -256,9 +265,9 @@
 
     openModal('🔔 কৃষি বিজ্ঞপ্তি ও অনুস্মারক', `
       <div class="feat-form" style="margin-bottom:14px;">
-        <input id="quickRemTitle" class="feat-input" placeholder="নতুন রিমাইন্ডার (যেমন: ধানে ইউরিয়া সার প্রয়োগ)" />
-        <input id="quickRemDate" class="feat-input" type="date" style="max-width:170px;" />
-        <input id="quickRemTime" class="feat-input" type="time" value="07:30" style="max-width:130px;" />
+        <div class="field-box"><label for="quickRemTitle">কাজের নাম / বিবরণ</label><input id="quickRemTitle" class="feat-input" placeholder="যেমন: ধানে ইউরিয়া সার প্রয়োগ" /></div>
+        <div class="field-box" style="max-width:170px;"><label for="quickRemDate">তারিখ</label><input id="quickRemDate" class="feat-input" type="date" /></div>
+        <div class="field-box" style="max-width:130px;"><label for="quickRemTime">সময়</label><input id="quickRemTime" class="feat-input" type="time" value="07:30" /></div>
         <button class="btn-3d" onclick="addQuickReminderUI()">+ যোগ করুন</button>
       </div>
       <div id="notif-list-wrap">${listHtml}</div>
@@ -292,19 +301,19 @@
     const activeQ = perf ? perf.getQuality() : 'medium';
     const activeL = perf ? perf.getLang() : 'bn';
     openModal('⚙️ সিস্টেম ও গ্রাফিক্স সেটিংস', `
-      <p style="color:#cbd5e1;margin-bottom:12px;">আপনার ডিভাইস (Intel HD Graphics 620 / 8GB RAM সহ) অনুযায়ী থ্রিডি পারফরম্যান্স নির্ধারণ করুন:</p>
+      <p style="color:#cbd5e1;margin-bottom:12px;">আপনার ডিভাইস ও ইন্টারনেট গতির সাথে মানানসই পারফরম্যান্স স্তর নির্বাচন করুন:</p>
       <div class="settings-grid">
         <div class="setting-option ${activeQ === 'low' ? 'active' : ''}" onclick="setGfxQualityUI('low')">
           <div style="font-weight:700;color:#4ade80;">⚡ লো (Low)</div>
-          <div style="font-size:0.82rem;color:#cbd5e1;">সবচেয়ে দ্রুত • শ্যাডো বন্ধ • কম RAM ও ব্যাটারি সাশ্রয়ী</div>
+          <div style="font-size:0.82rem;color:#cbd5e1;">সবচেয়ে দ্রুত লোডিং ও কম ডেটা/ব্যাটারি খরচ</div>
         </div>
         <div class="setting-option ${activeQ === 'medium' ? 'active' : ''}" onclick="setGfxQualityUI('medium')">
           <div style="font-weight:700;color:#facc15;">🌿 মিডিয়াম (Medium — প্রস্তাবিত)</div>
-          <div style="font-size:0.82rem;color:#cbd5e1;">সুষম ৩ডি মান ও Intel HD 620-এ মসৃণ FPS</div>
+          <div style="font-size:0.82rem;color:#cbd5e1;">সুষম ভিজ্যুয়াল মান ও মসৃণ পারফরম্যান্স</div>
         </div>
         <div class="setting-option ${activeQ === 'high' ? 'active' : ''}" onclick="setGfxQualityUI('high')">
           <div style="font-weight:700;color:#38bdf8;">✨ হাই (High)</div>
-          <div style="font-size:0.82rem;color:#cbd5e1;">সর্বোচ্চ শ্যাডো রেজোলিউশন ও পূর্ণ গাছপালা ঘনত্ব</div>
+          <div style="font-size:0.82rem;color:#cbd5e1;">সর্বোচ্চ ভিজ্যুয়াল ডিটেইল ও পূর্ণ শ্যাডো</div>
         </div>
       </div>
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.12);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
@@ -337,9 +346,9 @@
     },
     en: {
       heroTitle: 'Smart Farming Bangladesh',
-      heroSub: 'Modern Agriculture Powered by 3D Technology & Data',
+      heroSub: 'Modern Agriculture Powered by Smart AI & Data',
       startBtn: '🚀 Get Started',
-      demoBtn: '🎬 Watch 3D Tour',
+      demoBtn: '🎬 Watch Farm Tour',
       welcomeLabel: 'Welcome,'
     }
   };
@@ -359,10 +368,10 @@
     if (typeof openModal !== 'function') return;
     openModal('❓ সহায়তা ও ব্যবহার নির্দেশিকা', `
       <ul style="padding-left:20px;line-height:1.9;color:#e2e8f0;">
-        <li><b>৩ডি কৃষি খামার (Hero Panorama):</b> মাউস ড্র্যাগ করে ঘোরান, স্ক্রল করে জুম করুন, এবং ধান/গম/ভুট্টা/গ্রিনহাউস/ড্রোন/ট্রাক্টরের ওপর ক্লিক করে তাৎক্ষণিক তথ্য দেখুন।</li>
-        <li><b>সময় ও আবহাওয়া পরিবর্তন:</b> সকাল, দুপুর, সন্ধ্যা, রাত এবং রোদ, মেঘলা, বৃষ্টি, ঝোড়ো হাওয়া বোতামে ক্লিক করে থ্রিডি পরিবেশ বদলান।</li>
-        <li><b>ফসল পরিকল্পনা ও পরামর্শ:</b> বিভাগ, জেলা, মাটি ও মৌসুম বেছে "ফসলের পরামর্শ দেখুন" বাটনে ক্লিক করলে SQLite ডেটাবেস ও ৩ডি প্লট একসাথে খুলবে।</li>
-        <li><b>ল্যাপটপ অপ্টিমাইজেশন (Intel HD 620):</b> ট্যাব বদলালে বা মডাল খুললে ব্যাকগ্রাউন্ড ৩ডি রেন্ডারিং স্বয়ংক্রিয়ভাবে বিরতি নেয়। প্রয়োজনে সেটিংস থেকে <b>Low</b> মোড বেছে নিন।</li>
+        <li><b>ইন্টারেক্টিভ খামার ভিউ:</b> মাউস ড্র্যাগ করে ঘোরান, স্ক্রল করে জুম করুন, এবং ধান/গম/ভুট্টা/গ্রিনহাউস/ড্রোন/ট্রাক্টরের ওপর ক্লিক করে তাৎক্ষণিক তথ্য দেখুন।</li>
+        <li><b>সময় ও আবহাওয়া পরিবর্তন:</b> সকাল, দুপুর, সন্ধ্যা, রাত এবং রোদ, মেঘলা, বৃষ্টি, ঝোড়ো হাওয়া বোতামে ক্লিক করে পরিবেশ বদলান।</li>
+        <li><b>ফসল পরিকল্পনা ও পরামর্শ:</b> বিভাগ, জেলা, মাটি ও মৌসুম বেছে "ফসলের পরামর্শ দেখুন" বাটনে ক্লিক করলে ডেটাবেস ও প্লট ভিউ একসাথে খুলবে।</li>
+        <li><b>পাওয়ার সেভিং মোড:</b> ট্যাব বদলালে বা মডাল খুললে ব্যাকগ্রাউন্ড রেন্ডারিং স্বয়ংক্রিয়ভাবে বিরতি নেয়। প্রয়োজনে সেটিংস থেকে <b>Low</b> মোড বেছে নিন।</li>
       </ul>
     `);
   };
@@ -397,7 +406,10 @@
   document.addEventListener('DOMContentLoaded', () => {
     const divEl = document.getElementById('division');
     if (divEl) {
-      divEl.addEventListener('change', (e) => loadDistrictsForDivision(e.target.value));
+      divEl.addEventListener('change', (e) => {
+        loadDistrictsForDivision(e.target.value);
+        refreshDashboardSummary();
+      });
     }
     const qPill = document.getElementById('top-gfx-pill');
     if (qPill && global.SmartFarmPerf) {

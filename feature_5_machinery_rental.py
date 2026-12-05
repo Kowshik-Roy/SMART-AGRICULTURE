@@ -10,8 +10,9 @@ from tkinter import messagebox, ttk
 import json
 import os
 from datetime import datetime
+from pathlib import Path
 
-MACHINERY_DATA_FILE = "machinery_rentals.json"
+MACHINERY_DATA_FILE = str(Path(__file__).resolve().parent / "machinery_rentals.json")
 
 class MachineryRental:
     def __init__(self):
@@ -36,25 +37,49 @@ class MachineryRental:
         """ডাটা সেভ করুন"""
         with open(MACHINERY_DATA_FILE, 'w', encoding='utf-8') as f:
             json.dump(self.rentals, f, ensure_ascii=False, indent=4)
+
+    def estimate_cost(self, machine_name, days):
+        """দৈনিক বনাম সাপ্তাহিক সাশ্রয়ী ভাড়া হিসাব করুন"""
+        if machine_name not in self.machines:
+            return {"total_cost": 0, "regular_cost": 0, "discount_saved": 0}
+        d = max(1, int(days))
+        m = self.machines[machine_name]
+        weeks, rem = divmod(d, 7)
+        regular_cost = m['daily_rate'] * d
+        total_cost = weeks * m['weekly_rate'] + rem * m['daily_rate']
+        return {
+            "days": d,
+            "weeks": weeks,
+            "rem_days": rem,
+            "daily_rate": m['daily_rate'],
+            "weekly_rate": m['weekly_rate'],
+            "regular_cost": regular_cost,
+            "total_cost": total_cost,
+            "discount_saved": max(0, regular_cost - total_cost),
+        }
     
-    def add_rental(self, machine_name, days, renter_name, contact, location):
+    def add_rental(self, machine_name, days, renter_name, contact, location, provider=""):
         """নতুন ভাড়া রেকর্ড যোগ করুন"""
         if machine_name not in self.machines:
             return None
         
+        d = max(1, int(days))
         machine = self.machines[machine_name]
-        daily_cost = machine['daily_rate'] * days
+        quote = self.estimate_cost(machine_name, d)
+        next_id = max((int(r.get("id", 0)) for r in self.rentals), default=0) + 1
         
         rental = {
-            "id": len(self.rentals) + 1,
+            "id": next_id,
             "date": datetime.now().strftime("%Y-%m-%d"),
             "machine": machine_name,
-            "days": days,
+            "provider": provider or "স্থানীয় এগ্রো সার্ভিস",
+            "days": d,
             "renter": renter_name,
             "contact": contact,
             "location": location,
             "daily_rate": machine['daily_rate'],
-            "total_cost": daily_cost,
+            "total_cost": quote['total_cost'],
+            "discount_saved": quote['discount_saved'],
             "status": "Active"
         }
         self.rentals.append(rental)

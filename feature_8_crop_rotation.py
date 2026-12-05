@@ -9,18 +9,27 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 import json
 import os
+from pathlib import Path
 
-ROTATION_DATA_FILE = "crop_rotations.json"
+ROTATION_DATA_FILE = str(Path(__file__).resolve().parent / "crop_rotations.json")
 
 class CropRotationPlanner:
     def __init__(self):
         self.rotations = {
             "ধান-আলু": ["ধান", "আলু", "সবজি"],
-            "ধান-গম": ["ধান", "গম", "লুপিন"],
-            "ধান-চিনাবাদাম": ["ধান", "চিনাবাদাম", "লাউকি"],
-            "ধান-পালংশাক": ["ধান", "পালংশাক", "রসুন"],
-            "গম-আলু": ["গম", "আলু", "সবজি"],
-            "স্ব-নির্ভর চক্র": ["ডাল", "তেল বীজ", "শস্য"]
+            "ধান-গম": ["ধান", "গম", "মুগ/পাট"],
+            "ধান-চিনাবাদাম": ["ধান", "চিনাবাদাম", "লাউ/কুমড়া"],
+            "ধান-পালংশাক": ["ধান", "পালংশাক", "রসুন/মসুর"],
+            "গম-আলু": ["গম", "আলু", "ভুট্টা/সবজি"],
+            "স্ব-নির্ভর চক্র": ["ডাল (নাইট্রোজেন যোগ)", "সরিষা/তেলবীজ", "ধান/গম"]
+        }
+        self.rotation_benefits = {
+            "ধান-আলু": "আলু থেকে অবশিষ্ট পটাশ ও জৈব পদার্থ পরবর্তী সবজি ও ধানে ১৫-২০% সার সাশ্রয় করে।",
+            "ধান-গম": "ডাল বা পাট অন্তর্ভুক্ত করলে মাটিতে প্রাকৃতিক নাইট্রোজেন স্থির হয় ও আগাছা কমে।",
+            "ধান-চিনাবাদাম": "চিনাবাদাম শিকড়ের নডিউল দিয়ে মাটিতে নাইট্রোজেন বাড়ায় এবং রোগের চক্র ভাঙে।",
+            "ধান-পালংশাক": "স্বল্পমেয়াদি শাক ও মসলা ফসলে জমির নিবিড়তা ৩০০% পর্যন্ত বৃদ্ধি পায়।",
+            "গম-আলু": "শীতকালীন উচ্চমূল্যের ফসলে বিঘাপ্রতি আয় বাড়ে এবং মাটির গঠন ঝুরঝুরে থাকে।",
+            "স্ব-নির্ভর চক্র": "ডাল, তেলবীজ ও দানাশস্যের সমন্বয়ে সার খরচ কমে ও মাটির উর্বরতা দীর্ঘস্থায়ী হয়।"
         }
         self.data = self.load_data()
     
@@ -42,16 +51,24 @@ class CropRotationPlanner:
     
     def add_plan(self, field_name, rotation_plan, start_year):
         """নতুন পরিকল্পনা যোগ করুন"""
+        next_id = max((int(p.get("id", 0)) for p in self.data), default=0) + 1
         plan = {
-            "id": len(self.data) + 1,
+            "id": next_id,
             "field": field_name,
             "rotation": rotation_plan,
-            "start_year": start_year,
+            "start_year": int(start_year),
             "history": []
         }
         self.data.append(plan)
         self.save_data()
         return plan
+
+    def delete_plan(self, plan_id):
+        """পরিকল্পনা মুছে ফেলুন"""
+        pid = int(plan_id)
+        self.data = [p for p in self.data if int(p.get("id", -1)) != pid]
+        self.save_data()
+        return self.data
     
     def get_next_crop(self, field_name, year):
         """পরবর্তী ফসল পান"""

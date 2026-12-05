@@ -9,8 +9,9 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import json
 import os
+from pathlib import Path
 
-LAND_MAP_FILE = "land_maps.json"
+LAND_MAP_FILE = str(Path(__file__).resolve().parent / "land_maps.json")
 
 class LandMapping:
     def __init__(self):
@@ -28,14 +29,20 @@ class LandMapping:
         with open(LAND_MAP_FILE, 'w', encoding='utf-8') as f:
             json.dump(self.data, f, ensure_ascii=False, indent=4)
     
-    def add_land_plot(self, plot_name, area, location, soiltype, current_crop, boundary=""):
+    def add_land_plot(self, plot_name, area, location, soiltype, current_crop, boundary="", elevation="মাঝারি জমি", irrigation_source="নলকূপ"):
         """নতুন জমির প্লট যোগ করুন"""
+        area_val = max(0.0, float(area))
+        next_id = max((int(p.get("id", 0)) for p in self.data), default=0) + 1
         plot = {
-            "id": len(self.data) + 1,
+            "id": next_id,
             "name": plot_name,
-            "area": area,  # শতক
+            "area": area_val,  # শতক
+            "area_bigha": round(area_val / 33.0, 2),
+            "area_acre": round(area_val / 100.0, 2),
             "location": location,
             "soil_type": soiltype,
+            "elevation": elevation or "মাঝারি জমি",
+            "irrigation_source": irrigation_source or "নলকূপ",
             "current_crop": current_crop,
             "boundary": boundary,
             "history": []
@@ -43,19 +50,30 @@ class LandMapping:
         self.data.append(plot)
         self.save_data()
         return plot
+
+    def delete_land_plot(self, plot_id):
+        """প্লট মুছে ফেলুন"""
+        pid = int(plot_id)
+        self.data = [p for p in self.data if int(p.get("id", -1)) != pid]
+        self.save_data()
+        return self.data
     
     def get_land_summary(self):
         """জমির সারসংক্ষেপ পান"""
+        total_dec = round(sum(float(p.get('area', 0)) for p in self.data), 2)
         summary = {
             "total_plots": len(self.data),
-            "total_area": sum(p['area'] for p in self.data),
+            "total_area": total_dec,
+            "total_bigha": round(total_dec / 33.0, 2),
+            "total_acre": round(total_dec / 100.0, 2),
+            "total_hectare": round(total_dec / 247.105, 3),
             "crops": {}
         }
         for plot in self.data:
             crop = plot['current_crop']
             if crop not in summary['crops']:
                 summary['crops'][crop] = 0
-            summary['crops'][crop] += plot['area']
+            summary['crops'][crop] = round(summary['crops'][crop] + float(plot.get('area', 0)), 2)
         return summary
 
 
