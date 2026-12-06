@@ -7001,7 +7001,12 @@ async function runAIDiseaseScan() {
     }
   } catch (err) {
     if (frame) frame.classList.remove('scanning');
-    if (resEl) resEl.innerHTML = `<div style="color:#f87171;">❌ সার্ভার সংযোগ ত্রুটি: ${err.message}</div>`;
+    const isStaticHost = window.location.hostname.includes('github.io') || (err && String(err.message).includes("Unexpected token '<'"));
+    if (resEl) {
+      resEl.innerHTML = isStaticHost
+        ? `<div style="color:#fde047;line-height:1.6;">⚠️ <b>স্ট্যাটিক প্রিভিউ মোড (GitHub Pages):</b><br>আসল ONNX/Gemini AI ইমেজ স্ক্যান চালাতে লোকাল Python সার্ভার (<code>python app.py</code>) চালু করুন অথবা নিচের রোগের তালিকায় ক্লিক করে 3D লক্ষণ ও চিকিৎসা দেখুন।</div>`
+        : `<div style="color:#f87171;">❌ সার্ভার সংযোগ ত্রুটি: ${err.message}</div>`;
+    }
   }
 }
 
