@@ -6783,7 +6783,20 @@ async function openFeature(name) {
   if (name === 'রিপোর্ট এক্সপোর্ট' || name === 'রিপোর্ট') return loadReportFeature();
 
   if (name === 'রোগ-বালাই') {
-    const d = await callBackend('get_disease_info', '/api/diseases');
+    let d = null;
+    try {
+      d = await callBackend('get_disease_info', '/api/diseases');
+    } catch (_) {}
+    if (!d || !Array.isArray(d.common_diseases)) {
+      d = {
+        common_diseases: [
+          { name: 'ব্লাস্ট (Rice Blast)', symptoms: 'পাতায় চোখা দাগের মতো ধূসর-সাদা দাগ', cure: 'ট্রাইসাইক্লাজল বা অ্যাজোক্সিস্ট্রোবিন স্প্রে করুন' },
+          { name: 'বাদামি দাগ (Brown Spot)', symptoms: 'পাতায় ডিম্বাকৃতি বাদামি দাগ', cure: 'ম্যানকোজেব বা প্রোপিকোনাজল স্প্রে করুন এবং সুষম সার দিন' },
+          { name: 'পাতা পোড়া (Bacterial Leaf Blight)', symptoms: 'পাতার কিনারা থেকে শুকিয়ে হলদে-সাদা হয়ে যাওয়া', cure: 'কপার অক্সিক্লোরাইড স্প্রে ও পটাশ সার ব্যবহার করুন' },
+          { name: 'টুংরো (Tungro Virus)', symptoms: 'পাতা হলুদ-কমলা হয়ে যাওয়া ও গাছ খাটো হওয়া', cure: 'সবুজ পাতাফড়িং দমনে ইমিডাক্লোপ্রিড স্প্রে করুন' }
+        ]
+      };
+    }
     let histRows = '';
     let engineBadges = '<span class="ai-conf-pill">✅ ONNX মডেল</span>';
     try {
